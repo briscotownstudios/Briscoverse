@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "unit": "m",
+  "water": [-6, -24, 6, 24],
+  "deck": [-8, -6, 8, 6],
+  "sections": [
+    {"id": "left",   "road": [-36, -4, -8, 4], "walk": [-36, 4, -8, 6], "elevation": [0, 0.84]},
+    {"id": "span",   "road": [ -8, -4,  8, 4], "walk": [ -8, 4,  8, 6], "elevation": [0.84, 0.84]},
+    {"id": "right",  "road": [  8, -4, 36, 4], "walk": [  8, 4, 36, 6], "elevation": [0.84, 0]}
+  ],
+  "parcels": [[-34, 9, -13, 22], [13, 9, 34, 22]],
+  "props": [[-30, 12, -20, 19], [14, 10, 15, 11]],
+  "routes": {
+    "pedestrian": {"z": 5, "radius": 0.4},
+    "vehicle": {"z": 0, "radius": 1.2}
+  }
+}
