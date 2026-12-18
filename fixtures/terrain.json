@@ -2,6 +2,9 @@
   "version": 1,
   "unit": "m",
   "crossing": "crossing.json",
+  "preserve": [
+    {"name": "crest", "x": 0, "y": 0.84}
+  ],
   "waterLevel": -1.1,
   "deckDepth": 0.6,
   "banks": [

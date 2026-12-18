@@ -53,11 +53,41 @@ function travel(crossing, terrain, kind, direction) {
   return { kind, direction, from: [round(a), z], to: [round(b), z], surfaces, steepest: { grade: pct(steepest.grade), at: steepest.at }, climb: round(climb), descent: round(descent), errors }
 }
 
+// Shortest approach that carries its rise within every applicable limit:
+// vehicle grade, pedestrian grade, and the grade break against the span.
+export function requiredApproach(crossing, terrain, id) {
+  const s = crossing.sections.find(x => x.id === id), span = crossing.sections[1]
+  const L = terrain.limits, rise = Math.abs(s.elevation[1] - s.elevation[0])
+  const spanGrade = Math.abs((span.elevation[1] - span.elevation[0]) / (span.road[2] - span.road[0]))
+  const allowed = Math.min(L.vehicleGrade, L.pedestrianGrade, L.gradeBreak + spanGrade)
+  return { id, length: s.road[2] - s.road[0], rise: round(rise), requiredLength: round(rise / allowed, 2) }
+}
+
+// Lengthen an approach outward to `length` metres, keeping its inner end,
+// the deck and the crest exactly where they are. Returns a new crossing.
+export function lengthen(crossing, id, length) {
+  const c = structuredClone(crossing), s = c.sections.find(x => x.id === id)
+  for (const lane of ['road', 'walk']) {
+    if (id === 'left') s[lane][0] = s[lane][2] - length
+    else s[lane][2] = s[lane][0] + length
+  }
+  return c
+}
+
 export function analyse(crossing, terrain) {
   const errors = [], base = checkCrossing(crossing)
   if (base.length) return { errors: base.map(e => 'crossing contract: ' + e) }
   if (terrain?.version !== 1 || terrain.unit !== 'm') return { errors: ['terrain: expected version 1 in meters'] }
   const L = terrain.limits, { sections, deck, water } = crossing
+  // Approved elevations (the crest and other landmarks) must not move.
+  for (const p of terrain.preserve ?? []) {
+    const y = elevation(sections, p.x)
+    if (y === null || Math.abs(y - p.y) > 1e-9) errors.push(`${p.name} elevation changed at x=${p.x}: ${y === null ? 'missing' : round(y)} m, approved ${p.y} m`)
+  }
+  // Approaches too short for their rise: say how far to lengthen them.
+  const approaches = ['left', 'right'].map(id => requiredApproach(crossing, terrain, id))
+  for (const a of approaches) if (a.length < a.requiredLength - 1e-9)
+    errors.push(`lengthen ${a.id} approach from ${round(a.length, 2)} m to at least ${a.requiredLength} m (+${round(a.requiredLength - a.length, 2)} m), keeping the crest`)
   // Section grades and the change of grade at each join.
   const grades = sections.map(s => ({ id: s.id, grade: (s.elevation[1] - s.elevation[0]) / (s.road[2] - s.road[0]) }))
   for (let i = 1; i < grades.length; i++) {
@@ -121,31 +151,35 @@ export function analyse(crossing, terrain) {
     errors,
     grades: grades.map(g => ({ id: g.id, grade: pct(g.grade) })),
     gradeOverVehicle: pct(car),
+    approaches: approaches.map(a => ({ ...a, spare: round(a.length - a.requiredLength, 2) })),
     deck: { soffit: round(soffit), clearance: round(clearance), bearing: bearing.map(b => round(b)) },
     banks, trips, handoff
   }
 }
 
 // Elevation profile and plan as a standalone SVG (generated, never committed).
-export function svg(crossing, terrain, report) {
-  const W = 900, H = 420, x0 = crossing.sections[0].road[0], x1 = crossing.sections[2].road[2]
+// Pass the same `range` ([x0, x1]) to compare two crossings at one scale.
+export function svg(crossing, terrain, report, range) {
+  const W = 900, H = 420
+  const [x0, x1] = range ?? [crossing.sections[0].road[0], crossing.sections[2].road[2]]
   const X = x => 60 + (x - x0) / (x1 - x0) * (W - 120)
   // Profile on top (60 px per vertical metre), plan below (3 px per metre).
-  const Y = y => 120 - y * 60, Z = z => 345 + z * 3
-  const exaggerate = round(60 / ((W - 120) / (x1 - x0)), 1)
+  const top = Math.max(1, ...crossing.sections.flatMap(s => s.elevation)), vs = 72 / top
+  const Y = y => 125 - y * vs, Z = z => 345 + z * 3
+  const exaggerate = round(vs / ((W - 120) / (x1 - x0)), 1)
   const prof = crossing.sections.map(s => `${X(s.road[0])},${Y(s.elevation[0])} ${X(s.road[2])},${Y(s.elevation[1])}`).join(' ')
   const r = (b, fill) => `<rect x="${X(b[0])}" y="${Z(b[1])}" width="${X(b[2]) - X(b[0])}" height="${Z(b[3]) - Z(b[1])}" fill="${fill}"/>`
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="sans-serif" font-size="12">
 <rect width="${W}" height="${H}" fill="#fff"/>
 <text x="20" y="24" font-size="15" font-weight="bold">Synthetic crossing — elevation profile (vertical ${exaggerate}x) and plan</text>
-<rect x="${X(crossing.water[0])}" y="${Y(terrain.waterLevel)}" width="${X(crossing.water[2]) - X(crossing.water[0])}" height="${Y(-2.2) - Y(terrain.waterLevel)}" fill="#7fb6d6"/>
+<rect x="${X(crossing.water[0])}" y="${Y(terrain.waterLevel)}" width="${X(crossing.water[2]) - X(crossing.water[0])}" height="${Math.min(55, Y(terrain.waterLevel - 1.1) - Y(terrain.waterLevel))}" fill="#7fb6d6"/>
 <line x1="${X(crossing.deck[0])}" y1="${Y(report.deck.soffit)}" x2="${X(crossing.deck[2])}" y2="${Y(report.deck.soffit)}" stroke="#888" stroke-dasharray="4 3"/>
 <polyline points="${prof}" fill="none" stroke="#333" stroke-width="3"/>
 ${report.banks.map(b => `<circle cx="${X(b.x)}" cy="${Y(b.top)}" r="4" fill="#8a6d3b"/>`).join('')}
 <text x="${X(crossing.deck[2]) + 8}" y="${Y(report.deck.soffit) + 4}">deck soffit, ${report.deck.clearance} m over water</text>
 ${report.grades.map((g, i) => { const s = crossing.sections[i]; return `<text x="${X((s.road[0] + s.road[2]) / 2)}" y="${Y(Math.max(...s.elevation)) - 10}" text-anchor="middle">${g.id} ${g.grade}</text>` }).join('')}
 ${r(crossing.water, '#7fb6d6')}${crossing.sections.map(s => r(s.road, '#555') + r(s.walk, '#cfc6b4')).join('')}
-${['pedestrian', 'vehicle'].map(k => `<line x1="${X(x0)}" y1="${Z(crossing.routes[k].z)}" x2="${X(x1)}" y2="${Z(crossing.routes[k].z)}" stroke="${k === 'vehicle' ? '#f5dfaa' : '#2e8b57'}" stroke-width="2"/>`).join('')}
+${['pedestrian', 'vehicle'].map(k => `<line x1="${X(crossing.sections[0].road[0])}" y1="${Z(crossing.routes[k].z)}" x2="${X(crossing.sections[2].road[2])}" y2="${Z(crossing.routes[k].z)}" stroke="${k === 'vehicle' ? '#f5dfaa' : '#2e8b57'}" stroke-width="2"/>`).join('')}
 <text x="20" y="${H - 12}">${report.errors.length ? 'FAIL: ' + report.errors.length + ' finding(s)' : 'PASS'} · grade over ${terrain.vehicle.length} m vehicle ${report.gradeOverVehicle} · synthetic fixture only</text>
 </svg>`
 }
@@ -161,7 +195,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const crossingPath = files[0] ?? resolve(dirname(terrainPath), terrain.crossing)
     const crossing = JSON.parse(readFileSync(crossingPath, 'utf8'))
     const report = analyse(crossing, terrain)
-    if (out && !report.errors.length) writeFileSync(out, svg(crossing, terrain, report))
+    if (out && !report.errors[0]?.startsWith("crossing contract") && report.deck) writeFileSync(out, svg(crossing, terrain, report))
     if (json) console.log(JSON.stringify(report, null, 2))
     else if (report.errors.length) console.error(report.errors.join('\n'))
     else console.log(`PASS synthetic terrain: grades ${report.grades.map(g => g.id + ' ' + g.grade).join(', ')}; ${report.gradeOverVehicle} over a ${terrain.vehicle.length} m vehicle; deck clearance ${report.deck.clearance} m; ${report.trips.length} trips both ways`)
