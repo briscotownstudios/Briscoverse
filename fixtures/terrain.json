@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "unit": "m",
+  "crossing": "crossing.json",
+  "waterLevel": -1.1,
+  "deckDepth": 0.6,
+  "banks": [
+    {"side": "left",  "x": -6, "top": -0.4},
+    {"side": "right", "x":  6, "top": -0.4}
+  ],
+  "vehicle": {"length": 5, "groundClearance": 0.15},
+  "limits": {
+    "vehicleGrade": 0.08,
+    "pedestrianGrade": 0.0833,
+    "gradeBreak": 0.06,
+    "freeboard": 0.5,
+    "bankFreeboard": 0.3,
+    "deckBearing": 1,
+    "step": 0.02
+  }
+}
