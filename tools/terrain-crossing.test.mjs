@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { analyse, elevation, svg, requiredApproach, lengthen } from './terrain-crossing.mjs'
+import { analyse, elevation, svg, requiredApproach, lengthen, groundAt, parcelGround } from './terrain-crossing.mjs'
 
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
 const crossing = load('crossing.json'), terrain = load('terrain.json')
@@ -67,7 +67,10 @@ test('a raised crest is fixed by lengthening, not lowering', () => {
   assert.ok(before.errors.includes('lengthen left approach from 28 m to at least 50 m (+22 m), keeping the crest'))
   assert.ok(before.errors.includes('lengthen right approach from 28 m to at least 50 m (+22 m), keeping the crest'))
   const fixed = lengthen(lengthen(c, 'left', 50), 'right', 50), after = analyse(fixed, t)
-  assert.deepEqual(after.errors, [])
+  // The road now passes. Lots beside a 6% approach slope 6.32%, over the
+  // 5% buildable limit: a knock-on for the environment team, reported, not hidden.
+  assert.deepEqual(after.errors.filter(e => !e.startsWith('parcel')), [])
+  assert.deepEqual(after.errors.filter(e => e.startsWith('parcel')), ['parcel 1 ground slopes 6.32%, over 5%', 'parcel 2 ground slopes 6.32%, over 5%'])
   assert.equal(elevation(fixed.sections, 0), 3)
   assert.equal(after.handoff.tieIns.approachStart, -58)
   assert.equal(after.handoff.tieIns.approachEnd, 58)
@@ -109,4 +112,36 @@ for (const [reason, breakCrossing, breakTerrain] of [
   breakTerrain?.(t)
   const found = analyse(c, t).errors
   assert.ok(found.some(e => e.includes(reason)), `expected "${reason}" in:\n${found.join('\n')}`)
+})
+
+test('parcel ground follows the road and drains to the street', () => {
+  const lots = parcelGround(crossing, terrain)
+  assert.deepEqual(lots.errors, [])
+  assert.deepEqual(lots.parcels[0].corners, { '-34,9': 0.12, '-13,9': 0.75, '-34,22': 0.38, '-13,22': 1.01 })
+  assert.deepEqual(lots.parcels.map(p => [p.min, p.max, p.steepest]), [[0.12, 1.01, '3.61%'], [0.12, 1.01, '3.61%']])
+  const h = analyse(crossing, terrain).handoff.parcelGround
+  assert.equal(h.drainToStreet, '2%')
+  assert.equal(h.parcels.length, 2)
+})
+
+test('ground meets the walk edge without a step on both sides', () => {
+  for (const x of [-36, -20, -8, 0, 8, 30]) assert.ok(Math.abs(groundAt(crossing, terrain, x, 6) - elevation(crossing.sections, x)) < 1e-12)
+  assert.ok(Math.abs(groundAt(crossing, terrain, -20, -10) - (elevation(crossing.sections, -20) + 6 * 0.02)) < 1e-12)
+  assert.equal(groundAt(crossing, terrain, 50, 10), null)
+})
+
+test('parcel findings: too steep, in the water, or past the profile', () => {
+  const steep = { ...terrain, parcelGround: { drainToStreet: 0.05 } }
+  assert.ok(analyse(crossing, steep).errors.some(e => /parcel 1 ground slopes 5\.83%/.test(e)))
+  const wet = { ...crossing, parcels: [[-10, 9, 10, 22]] }
+  assert.ok(parcelGround(wet, terrain).errors.includes('parcel 1 overlaps the water'))
+  const far = { ...crossing, parcels: [[20, 9, 44, 22]] }
+  assert.ok(parcelGround(far, terrain).errors.some(e => /past the road profile/.test(e)))
+})
+
+test('terrain files without parcel ground still check, with no parcel handoff', () => {
+  const { parcelGround: _, ...old } = terrain
+  const r = analyse(crossing, old)
+  assert.deepEqual(r.errors, [])
+  assert.equal(r.handoff.parcelGround, undefined)
 })

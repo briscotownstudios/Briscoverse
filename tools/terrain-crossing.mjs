@@ -26,6 +26,49 @@ const surfaceAt = (crossing, lane, x, z, r) => crossing.sections.find(s => {
   return x >= b[0] && x <= b[2] && z - r >= b[1] && z + r <= b[3]
 })
 
+// Finished ground beside the corridor (terrain owns landforms). Lots follow
+// the road profile along x and rise at parcelGround.drainToStreet away
+// from the outer paved edge, so they drain toward the street and meet the
+// walk without a step. Null where the profile does not reach.
+export function groundAt(crossing, terrain, x, z) {
+  const s = crossing.sections, drain = terrain.parcelGround?.drainToStreet ?? 0
+  const base = elevation(s, x)
+  if (base === null) return null
+  const outer = z >= 0 ? Math.max(s[0].road[3], s[0].walk[3]) : Math.min(s[0].road[1], s[0].walk[1])
+  return base + Math.max(0, z >= 0 ? z - outer : outer - z) * drain
+}
+
+// Parcel ground for the environment team: corners, range and slopes.
+export function parcelGround(crossing, terrain) {
+  const L = terrain.limits, errors = [], parcels = []
+  const [wx0, wz0, wx1, wz1] = crossing.water, freeboard = terrain.waterLevel + L.bankFreeboard
+  for (const [i, box] of (crossing.parcels ?? []).entries()) {
+    const [x0, z0, x1, z1] = box, name = `parcel ${i + 1}`
+    if (x0 < wx1 && x1 > wx0 && z0 < wz1 && z1 > wz0) { errors.push(`${name} overlaps the water`); continue }
+    let lo = Infinity, hi = -Infinity, along = 0, missing = false
+    for (let x = x0; x <= x1 + 1e-9; x += SAMPLE) for (const z of [z0, z1]) {
+      const y = groundAt(crossing, terrain, x, z)
+      if (y === null) { missing = true; continue }
+      lo = Math.min(lo, y); hi = Math.max(hi, y)
+      if (x > x0) along = Math.max(along, Math.abs(y - groundAt(crossing, terrain, x - SAMPLE, z)) / SAMPLE)
+    }
+    if (missing) { errors.push(`${name} extends past the road profile; no ground defined there`); continue }
+    const cross = terrain.parcelGround.drainToStreet, steepest = Math.hypot(along, cross)
+    if (steepest > L.parcelGrade + 1e-9) errors.push(`${name} ground slopes ${pct(steepest)}, over ${pct(L.parcelGrade)}`)
+    if (lo < freeboard - 1e-9) errors.push(`${name} ground ${round(lo)} m is within ${L.bankFreeboard} m of the water`)
+    const corner = (x, z) => round(groundAt(crossing, terrain, x, z))
+    parcels.push({ name, box, corners: { [`${x0},${z0}`]: corner(x0, z0), [`${x1},${z0}`]: corner(x1, z0), [`${x0},${z1}`]: corner(x0, z1), [`${x1},${z1}`]: corner(x1, z1) },
+      min: round(lo), max: round(hi), along: pct(along), drainToStreet: pct(cross), steepest: pct(steepest) })
+  }
+  // The ground meets the outer walk edge exactly, all along the corridor.
+  const s = crossing.sections, edge = Math.max(s[0].road[3], s[0].walk[3])
+  for (let x = s[0].road[0]; x <= s[2].road[2] + 1e-9; x += SAMPLE) {
+    const step = Math.abs(groundAt(crossing, terrain, x, edge) - elevation(s, x))
+    if (step > 1e-9) { errors.push(`ground steps ${round(step)} m off the walk edge at x=${round(x)}`); break }
+  }
+  return { errors, parcels }
+}
+
 // Walk one route end to end in the given direction, every SAMPLE metres.
 function travel(crossing, terrain, kind, direction) {
   const lane = kind === 'vehicle' ? 'road' : 'walk'
@@ -127,7 +170,11 @@ export function analyse(crossing, terrain) {
     const t = travel(crossing, terrain, kind, direction)
     errors.push(...t.errors); trips.push(t)
   }
+  // Parcel ground is optional in the terrain file, so older files still check.
+  const lots = terrain.parcelGround ? parcelGround(crossing, terrain) : null
+  if (lots) errors.push(...lots.errors)
   const handoff = {
+    ...(lots && { parcelGround: { drainToStreet: pct(terrain.parcelGround.drainToStreet), parcels: lots.parcels } }),
     tieIns: {
       approachStart: sections[0].road[0], leftDeckEnd: deck[0], leftWaterEdge: water[0],
       rightWaterEdge: water[2], rightDeckEnd: deck[2], approachEnd: sections[2].road[2]
@@ -198,6 +245,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (out && !report.errors[0]?.startsWith("crossing contract") && report.deck) writeFileSync(out, svg(crossing, terrain, report))
     if (json) console.log(JSON.stringify(report, null, 2))
     else if (report.errors.length) console.error(report.errors.join('\n'))
+    else if (report.handoff.parcelGround) console.log(`PASS synthetic terrain: grades ${report.grades.map(g => g.id + ' ' + g.grade).join(', ')}; ${report.gradeOverVehicle} over a ${terrain.vehicle.length} m vehicle; deck clearance ${report.deck.clearance} m; ${report.trips.length} trips both ways; parcel ground ${report.handoff.parcelGround.parcels.map(p => p.min + '–' + p.max + ' m').join(', ')}`)
     else console.log(`PASS synthetic terrain: grades ${report.grades.map(g => g.id + ' ' + g.grade).join(', ')}; ${report.gradeOverVehicle} over a ${terrain.vehicle.length} m vehicle; deck clearance ${report.deck.clearance} m; ${report.trips.length} trips both ways`)
     if (report.errors.length) process.exitCode = 1
   } catch (error) {
