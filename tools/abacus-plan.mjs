@@ -23,9 +23,9 @@ export function plan(site, street, view = 'after') {
   if (view !== 'before') {
     for (const c of street.clear) fill(grid, c.rect, c.kind === 'driveway' ? 'D' : ':', x0, z1)
     for (const h of street.houses) fill(grid, h.footprint, 'H', x0, z1)
-    for (const it of street.items) if (it.kind === 'curb') fill(grid, it.rect, '_', x0, z1)
+    for (const it of street.items) if (it.kind === 'curb' || it.kind === 'shrub') fill(grid, it.rect, it.kind === 'curb' ? '_' : 'b', x0, z1)
     for (const it of street.items) {
-      if (it.kind !== 'curb') fill(grid, cell(it.at), {tree: 'T', lamp: 'L', sign: 'S'}[it.kind], x0, z1)
+      if (it.at) fill(grid, cell(it.at), {tree: 'T', lamp: 'L', sign: 'S'}[it.kind], x0, z1)
     }
   }
   if (view.startsWith('night') || view === 'day') {

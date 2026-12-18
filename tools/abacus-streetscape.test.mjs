@@ -60,6 +60,24 @@ test('plan views show before and after without changing the shared props', () =>
   assert.doesNotMatch(plan(site, street, 'night-ultra').split('\n')[18], /0/)
 })
 
+test('realism: grading, species and materials report on the passing fixture', () => {
+  const r = check(site, street)
+  const house = r.grading.find(g => g.id === 'abacus-house-east')
+  assert.equal(house.gradeHigh, 0.42)
+  assert.equal(house.foundationStep, 0.285)
+  assert.ok(house.riser >= 0.1 && house.riser <= 0.19)
+  assert.equal(r.trees.find(t => t.id === 'tree-w1').nearestHardscape, 'prop 0')
+  assert.ok(r.trees.filter(t => t.rootGap !== undefined).every(t => t.rootGap >= street.species[t.species].rootClear))
+  for (const m of r.materials) assert.ok(m.density.ultra >= street.quality.ultra.texelDensity && m.density.fast >= street.quality.fast.texelDensity, m.name)
+  assert.ok(r.warnings.some(w => w.startsWith('path-east cross-slope 3%')), 'provisional grade warning is surfaced')
+  assert.ok(r.warnings.every(w => !r.errors.includes(w)))
+})
+
+test('shrub beds stay below the sightline block height', () => {
+  for (const s of street.items.filter(i => i.kind === 'shrub')) assert.ok(s.height <= street.rules.sightBlockHeight)
+  assert.match(plan(site, street, 'after'), /b{3}/)
+})
+
 for (const [reason, breakIt] of [
   ['site: ', (s, f) => { s.parcels[0][1] = 3 }],
   ['streetscape version', (s, f) => { f.unit = 'ft' }],
@@ -89,7 +107,22 @@ for (const [reason, breakIt] of [
   ['curb height out of scale', (s, f) => { item(f, 'curb-e1').height = 0.4 }],
   ['lamps lit during day', (s, f) => { f.rules.lampOnBelowSunElevation = 50 }],
   ['night minimum', (s, f) => { f.items = f.items.filter(i => !['lamp-w1', 'lamp-w2'].includes(i.id)) }],
-  ['fast/ultra lighting mismatch', (s, f) => { f.quality.fast.maxDynamicLights = 1; f.rules.nightMinLux = 0; f.rules.nightAvgLux = 0 }]
+  ['fast/ultra lighting mismatch', (s, f) => { f.quality.fast.maxDynamicLights = 1; f.rules.nightMinLux = 0; f.rules.nightAvgLux = 0 }],
+  ['invalid grading, pbr or materials', (s, f) => { delete f.grading }],
+  ['above highest grade, needs 0.15', (s, f) => { f.houses[0].floorY = 0.5 }],
+  ['door riser', (s, f) => { f.houses[0].door.steps = 2 }],
+  ['needs steps', (s, f) => { f.houses[0].door.steps = 0 }],
+  ['has no reference entry', (s, f) => { item(f, 'tree-e1').species = 'Quercus imaginaria' }],
+  ['exceeds Cercis canadensis mature 9 m', (s, f) => { item(f, 'tree-w2').height = 10; item(f, 'tree-w2').canopyBase = 2.2 }],
+  ['mature spread', (s, f) => { item(f, 'tree-w2').canopyRadius = 5.5 }],
+  ['root zone needs 0.9', (s, f) => { item(f, 'tree-w2').at = [-15.9, 15] }],
+  ['exceeds Buxus Green Velvet mature', (s, f) => { item(f, 'shrubs-e1').height = 1.5 }],
+  ['blocked by abacus-tall-shrub', (s, f) => { f.items.push({id: 'abacus-tall-shrub', kind: 'shrub', species: 'Buxus Green Velvet', rect: [18.5, 12, 19.5, 13], height: 0.6}) }],
+  ['is not defined', (s, f) => { f.houses[0].materials.roof = 'slate-unknown' }],
+  ['not physically plausible for dielectric', (s, f) => { f.surfaces.materials.turf.albedo = 0.97 }],
+  ['not physically plausible for metal', (s, f) => { f.surfaces.materials['aluminum-sign'].albedo = 0.3 }],
+  ['ultra texel density', (s, f) => { f.surfaces.materials['broom-concrete'].tile = 8 }],
+  ['shrub bed on the sidewalk', (s, f) => { item(f, 'shrubs-w').rect = [-29.5, 4.5, -24, 5.5] }]
 ]) test('detects: ' + reason, () => {
   const s = structuredClone(site), f = structuredClone(street)
   breakIt(s, f)

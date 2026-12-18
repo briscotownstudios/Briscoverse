@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { check as checkSite } from './check-crossing.mjs'
+import { realism } from './abacus-realism.mjs'
 
 const num = Number.isFinite
 const box = a => Array.isArray(a) && a.length === 4 && a.every(num) && a[0] < a[2] && a[1] < a[3]
@@ -32,7 +33,7 @@ export function solids(site, street) {
     if (it.kind === 'tree') out.push({id: it.id, kind: it.kind, rect: square(it.at, it.trunk), height: it.canopyBase, width: it.trunk})
     else if (it.kind === 'lamp') out.push({id: it.id, kind: it.kind, rect: square(it.at, it.pole), height: it.height, width: it.pole})
     else if (it.kind === 'sign') out.push({id: it.id, kind: it.kind, rect: square(it.at, it.post), height: it.height, width: it.post})
-    else if (it.kind === 'curb') out.push({id: it.id, kind: it.kind, rect: it.rect, height: it.height,
+    else if (it.kind === 'curb' || it.kind === 'shrub') out.push({id: it.id, kind: it.kind, rect: it.rect, height: it.height,
       width: Math.min(it.rect[2] - it.rect[0], it.rect[3] - it.rect[1])})
   }
   return out
@@ -56,15 +57,17 @@ function validate(street) {
   if (![ref?.car?.length, ref?.car?.width, ref?.door?.width, ref?.door?.height, ref?.person?.height].every(num))
     return 'invalid reference objects'
   if (!rules || !quality?.fast || !quality?.ultra) return 'invalid rules or quality modes'
+  if (!street.grading || !street.pbr || !street.surfaces?.materials) return 'invalid grading, pbr or materials'
   if (!Array.isArray(houses) || !houses.every(h => typeof h.id === 'string' && box(h.footprint) && num(h.ridge)
-      && num(h.storeys) && num(h.storeyHeight) && num(h.door?.x) && num(h.door?.width) && num(h.door?.height)))
+      && num(h.storeys) && num(h.storeyHeight) && num(h.floorY) && num(h.door?.x) && num(h.door?.width) && num(h.door?.height)))
     return 'invalid houses'
   if (!Array.isArray(clear) || !clear.every(c => ['driveway', 'path'].includes(c.kind) && box(c.rect)))
     return 'invalid clear zones'
   const shapes = {tree: it => pt(it.at) && [it.trunk, it.height, it.canopyRadius, it.canopyBase].every(num),
     lamp: it => pt(it.at) && [it.pole, it.height, it.lumens].every(num),
     sign: it => pt(it.at) && [it.post, it.panelWidth, it.panelBottom, it.height].every(num),
-    curb: it => box(it.rect) && num(it.height)}
+    curb: it => box(it.rect) && num(it.height),
+    shrub: it => box(it.rect) && num(it.height)}
   if (!Array.isArray(items) || !items.every(it => typeof it.id === 'string' && shapes[it.kind]?.(it)))
     return 'invalid streetscape items'
   const ids = [...houses, ...clear, ...items].map(o => o.id)
@@ -275,10 +278,13 @@ export function check(site, street) {
       errors.push(`${v.view} fast/ultra lighting mismatch ${v.fast.night.min} vs ${v.ultra.night.min} lux`)
   }
 
+  const real = realism(site, street)
+  errors.push(...real.errors)
+
   const walkTop = Math.max(...site.sections.map(s => s.walk[3]))
   const verge = Math.min(...site.parcels.map(p => p[1])) - walkTop
   const hooks = [
-    'terrain: parcel ground heights are not in the shared contract; bases use the road profile (issue #2)',
+    'terrain: parcel ground heights are not in the shared contract; bases and grading use the road profile (issue #2)',
     `frontage: ${round(verge)} m unassigned verge between sidewalk and parcels; driveway aprons and road-edge curbs need integration`,
     'roads: no curb ramps or road-edge curbs added; road and sidewalk geometry left untouched',
     'lighting: renderer must switch lamps at the sun threshold and cap Fast to the nearest dynamic lights',
@@ -288,7 +294,8 @@ export function check(site, street) {
   const bases = fresh.filter(s => s.kind !== 'existing').map(s => ({id: s.id,
     baseY: round(roadElevation(site.sections, (s.rect[0] + s.rect[2]) / 2))}))
   const minWalk = Math.min(...walking.map(w => w.free))
-  return {errors, walking, minWalk, sight, light, hooks, bases}
+  return {errors, warnings: real.warnings, walking, minWalk, sight, light, hooks, bases,
+    grading: real.grading, trees: real.trees, materials: real.materials}
 }
 
 export function load(sitePath, streetPath) {
@@ -310,6 +317,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         + `, margin ${s.margin} m${s.limitedBySite ? ' (limited by fixture edge)' : ''}`)
       for (const v of r.light) for (const m of ['fast', 'ultra'])
         console.log(`lighting ${v.view} ${m}: day ${v[m].day.max} lux max (${v[m].day.lampsOn} lamps), night min ${v[m].night.min} / avg ${v[m].night.avg} lux (${v[m].night.lampsOn} lamps)`)
+      for (const g of r.grading) console.log('grading ' + Object.entries(g).map(([k, v]) => k + '=' + v).join(' '))
+      for (const t of r.trees.filter(t => t.rootGap !== undefined)) console.log(`tree ${t.id} ${t.species}: root gap ${t.rootGap} m to ${t.nearestHardscape}`)
+      for (const m of r.materials) console.log(`material ${m.name}: albedo ${m.albedo} rough ${m.roughness} metal ${m.metallic}, fast ${m.density.fast} / ultra ${m.density.ultra} px/m`)
+      for (const w of r.warnings) console.log('warning ' + w)
       for (const h of r.hooks) console.log('hook ' + h)
     }
   } catch (error) {

@@ -25,17 +25,31 @@
     "sampleStep": 0.5
   },
   "quality": {
-    "fast": {"maxDynamicLights": 4, "shadows": false, "textureSize": 1024, "treeCards": true},
-    "ultra": {"maxDynamicLights": 64, "shadows": true, "textureSize": 4096, "treeCards": false}
+    "fast": {"maxDynamicLights": 4, "shadows": false, "textureSize": 1024, "texelDensity": 256, "treeCards": true},
+    "ultra": {"maxDynamicLights": 64, "shadows": true, "textureSize": 4096, "texelDensity": 1024, "treeCards": false}
   },
+  "grading": {
+    "note": "Provisional: parcel ground follows the shared road profile until terrain (#2) supplies parcel heights.",
+    "minFloorAboveGrade": 0.15, "minRiser": 0.1, "maxRiser": 0.19,
+    "pathCrossSlopeMax": 0.0208, "drivewayCrossSlopeMax": 0.05
+  },
+  "pbr": {"note": "Linear base-colour albedo plausibility bands.", "dielectricAlbedo": [0.02, 0.9], "metalAlbedoMin": 0.5},
+  "species": {
+    "note": "Approximate typical mature sizes from common nursery/extension references; installed sizes must not exceed them.",
+    "Acer rubrum": {"matureHeight": [12, 21], "matureSpread": [9, 15], "rootClear": 1.5},
+    "Cercis canadensis": {"matureHeight": [6, 9], "matureSpread": [6, 10], "rootClear": 0.9},
+    "Amelanchier laevis": {"matureHeight": [5, 12], "matureSpread": [4, 8], "rootClear": 0.9},
+    "Buxus Green Velvet": {"matureHeight": [0.6, 1.2], "matureSpread": [0.6, 1.2]}
+  },
+  "kindMaterials": {"tree": "bark", "lamp": "powder-coated-steel", "sign": "aluminum-sign", "curb": "cast-concrete", "shrub": "boxwood-foliage"},
   "existing": [
     {"prop": 0, "kind": "house", "note": "Existing building in the shared fixture. Preserved; height unknown, treated as opaque."},
     {"prop": 1, "kind": "unknown", "note": "Existing 1 m prop. Preserved; treated as opaque."}
   ],
   "houses": [
     {"id": "abacus-house-east", "footprint": [22, 12, 31.5, 19], "storeys": 2, "storeyHeight": 3.0,
-     "ridge": 8.6, "matches": 0,
-     "door": {"x": 27, "face": "street", "width": 0.91, "height": 2.03},
+     "ridge": 8.6, "matches": 0, "floorY": 0.9,
+     "door": {"x": 27, "face": "street", "width": 0.91, "height": 2.03, "steps": 4},
      "materials": {"walls": "painted-clapboard", "roof": "asphalt-shingle", "trim": "painted-wood"}}
   ],
   "clear": [
@@ -63,14 +77,26 @@
     {"id": "curb-w2", "kind": "curb", "rect": [-16.5, 9, -13, 9.15], "height": 0.15},
     {"id": "curb-e1", "kind": "curb", "rect": [13, 9, 18, 9.15], "height": 0.15},
     {"id": "curb-e2", "kind": "curb", "rect": [21, 9, 26.25, 9.15], "height": 0.15},
-    {"id": "curb-e3", "kind": "curb", "rect": [27.75, 9, 34, 9.15], "height": 0.15}
+    {"id": "curb-e3", "kind": "curb", "rect": [27.75, 9, 34, 9.15], "height": 0.15},
+
+    {"id": "shrubs-w", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [-29.5, 11, -24, 11.9], "height": 0.6},
+    {"id": "shrubs-e1", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [22.4, 11, 25.8, 11.9], "height": 0.6},
+    {"id": "shrubs-e2", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [28.2, 11, 31.2, 11.9], "height": 0.6}
   ],
   "surfaces": {
     "default": "turf",
     "materials": {
-      "turf": {"albedo": 0.21, "roughness": 0.95},
-      "broom-concrete": {"albedo": 0.35, "roughness": 0.85},
-      "clay-brick-pavers": {"albedo": 0.25, "roughness": 0.8}
+      "turf": {"albedo": 0.21, "roughness": 0.95, "tile": 2},
+      "broom-concrete": {"albedo": 0.35, "roughness": 0.85, "tile": 2},
+      "clay-brick-pavers": {"albedo": 0.25, "roughness": 0.8, "tile": 1},
+      "painted-clapboard": {"albedo": 0.7, "roughness": 0.6, "tile": 2},
+      "asphalt-shingle": {"albedo": 0.1, "roughness": 0.9, "tile": 2},
+      "painted-wood": {"albedo": 0.75, "roughness": 0.5, "tile": 1},
+      "bark": {"albedo": 0.15, "roughness": 0.95, "tile": 1},
+      "cast-concrete": {"albedo": 0.4, "roughness": 0.8, "tile": 1},
+      "powder-coated-steel": {"albedo": 0.05, "roughness": 0.45, "tile": 1},
+      "aluminum-sign": {"albedo": 0.91, "roughness": 0.35, "metallic": 1, "tile": 0.6},
+      "boxwood-foliage": {"albedo": 0.12, "roughness": 0.7, "tile": 1}
     }
   }
 }
