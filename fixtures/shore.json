@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "unit": "m",
+  "note": "Synthetic island shoreline. Not derived from any real map or game coordinates.",
+  "body": "island",
+  "waterLevel": 0,
+  "shoreline": [
+    {"id": "south beach",    "type": "beach", "from": [-60, -40], "to": [60, -40]},
+    {"id": "southeast bank", "type": "bank",  "from": [60, -40],  "to": [90, 0]},
+    {"id": "northeast quay", "type": "quay",  "from": [90, 0],    "to": [60, 40]},
+    {"id": "north bank",     "type": "bank",  "from": [60, 40],   "to": [-60, 40]},
+    {"id": "west bank",      "type": "bank",  "from": [-60, 40],  "to": [-60, -40]}
+  ],
+  "profiles": {
+    "beach": {"edge": 0, "slope": 0.05, "top": 1.5},
+    "bank":  {"edge": 0, "slope": 0.5,  "top": 1.5},
+    "quay":  {"deck": 1.5, "foot": -3}
+  },
+  "bed": {"slope": 0.1, "floor": -5},
+  "sheetOverlap": 0.5,
+  "setback": 4,
+  "camera": {"near": 0.1, "far": 2000, "depthBits": 24, "viewDistances": [50, 100, 200, 400], "requiredView": 200},
+  "limits": {
+    "beachSlope": 0.0833,
+    "bankSlope": 1,
+    "quayFreeboard": 1,
+    "freeboard": 0.5,
+    "flickerBand": 1,
+    "edgeGap": 0.05,
+    "leak": 0
+  }
+}
