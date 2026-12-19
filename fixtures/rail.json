@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "unit": "m",
+  "note": "Synthetic Silver Brisco Bullet line. Invented round numbers, not derived from any real map, survey or game coordinates. Lengths in metres; cant, deficiency and rail centres in millimetres.",
+  "design": {"speed": 300, "maxCant": 160, "maxDeficiency": 100, "railCentres": 1500},
+  "plan": {
+    "start": [0, 0],
+    "heading": 0,
+    "elements": [
+      {"type": "tangent", "length": 3000},
+      {"type": "curve", "turn": "left", "radius": 5000, "length": 1000, "transition": 300, "cant": 160},
+      {"type": "tangent", "length": 4000},
+      {"type": "curve", "turn": "right", "radius": 5000, "length": 1000, "transition": 300, "cant": 160},
+      {"type": "tangent", "length": 3000}
+    ]
+  },
+  "profile": [
+    {"s": 0, "y": 101},
+    {"s": 2000, "y": 101, "radius": 30000},
+    {"s": 4500, "y": 76, "radius": 30000},
+    {"s": 7000, "y": 101, "radius": 30000},
+    {"s": 7600, "y": 101, "radius": 30000},
+    {"s": 9600, "y": 131, "radius": 30000},
+    {"s": 11600, "y": 101, "radius": 30000},
+    {"s": 13200, "y": 101}
+  ],
+  "ground": {
+    "base": 100,
+    "features": [
+      {"type": "valley", "x": 4500, "depth": 40, "halfWidth": 2000},
+      {"type": "ridge", "x": 9500, "height": 50, "halfWidth": 1500}
+    ]
+  },
+  "stations": [
+    {"name": "West", "at": 1000, "platform": 400},
+    {"name": "East", "at": 12200, "platform": 400}
+  ],
+  "corridor": {"width": 40, "gaugeHalfWidth": 6},
+  "keepOut": [
+    {"name": "town", "polygon": [[400, 60], [1600, 60], [1800, 400], [1000, 800], [300, 500]]},
+    {"name": "lake", "polygon": [[3600, -700], [5400, -700], [5600, -200], [3800, -100]]}
+  ],
+  "limits": {
+    "rulingGrade": 0.025,
+    "stationGrade": 0.0025,
+    "stationMargin": 100,
+    "stationRadius": 10000,
+    "cantRate": 50,
+    "deficiencyRate": 60,
+    "verticalAccel": 0.25,
+    "maxCut": 15,
+    "maxFill": 12
+  }
+}
