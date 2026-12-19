@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { check as checkSite } from './check-crossing.mjs'
-import { realism } from './abacus-realism.mjs'
+import { realism, groundAt, groundSource } from './abacus-realism.mjs'
+import { existsSync } from 'node:fs'
 
 const num = Number.isFinite
 const box = a => Array.isArray(a) && a.length === 4 && a.every(num) && a[0] < a[2] && a[1] < a[3]
@@ -216,7 +217,7 @@ function scale(site, street, errors) {
   }
 }
 
-export function check(site, street) {
+export function check(site, street, terrain) {
   const siteErrors = checkSite(site)
   if (siteErrors.length) return {errors: siteErrors.map(e => 'site: ' + e)}
   const invalid = validate(street)
@@ -278,35 +279,39 @@ export function check(site, street) {
       errors.push(`${v.view} fast/ultra lighting mismatch ${v.fast.night.min} vs ${v.ultra.night.min} lux`)
   }
 
-  const real = realism(site, street)
+  const real = realism(site, street, terrain)
   errors.push(...real.errors)
 
   const walkTop = Math.max(...site.sections.map(s => s.walk[3]))
   const verge = Math.min(...site.parcels.map(p => p[1])) - walkTop
   const hooks = [
-    'terrain: parcel ground heights are not in the shared contract; bases and grading use the road profile (issue #2)',
+    `terrain: lot ground from ${groundSource(street, terrain).source}; proposed contract field, pending integration approval (#2)`,
     `frontage: ${round(verge)} m unassigned verge between sidewalk and parcels; driveway aprons and road-edge curbs need integration`,
     'roads: no curb ramps or road-edge curbs added; road and sidewalk geometry left untouched',
     'lighting: renderer must switch lamps at the sun threshold and cap Fast to the nearest dynamic lights',
     'deck: bridge span has no lamps; lighting there belongs to infrastructure/integration',
     'prop 0: door position unknown, so no front path is assumed for the existing house'
   ]
-  const bases = fresh.filter(s => s.kind !== 'existing').map(s => ({id: s.id,
-    baseY: round(roadElevation(site.sections, (s.rect[0] + s.rect[2]) / 2))}))
+  const drain = groundSource(street, terrain).drain
+  const bases = fresh.map(s => ({id: s.id,
+    baseY: round(groundAt(site, drain, (s.rect[0] + s.rect[2]) / 2, (s.rect[1] + s.rect[3]) / 2))}))
   const minWalk = Math.min(...walking.map(w => w.free))
   return {errors, warnings: real.warnings, walking, minWalk, sight, light, hooks, bases,
     grading: real.grading, trees: real.trees, materials: real.materials}
 }
 
-export function load(sitePath, streetPath) {
-  return [JSON.parse(readFileSync(sitePath, 'utf8')), JSON.parse(readFileSync(streetPath, 'utf8'))]
+export function load(sitePath, streetPath, terrainPath) {
+  const out = [JSON.parse(readFileSync(sitePath, 'utf8')), JSON.parse(readFileSync(streetPath, 'utf8'))]
+  if (terrainPath && existsSync(terrainPath)) out.push(JSON.parse(readFileSync(terrainPath, 'utf8')))
+  return out
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const sitePath = process.argv[2] ?? new URL('../fixtures/crossing.json', import.meta.url)
     const streetPath = process.argv[3] ?? new URL('../fixtures/abacus-streetscape.json', import.meta.url)
-    const r = check(...load(sitePath, streetPath))
+    const terrainPath = process.argv[4] ?? new URL('../fixtures/terrain.json', import.meta.url)
+    const r = check(...load(sitePath, streetPath, terrainPath))
     if (r.errors.length) {
       console.error(r.errors.join('\n'))
       process.exitCode = 1

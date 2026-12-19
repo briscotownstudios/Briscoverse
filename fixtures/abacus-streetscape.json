@@ -29,9 +29,13 @@
     "ultra": {"maxDynamicLights": 64, "shadows": true, "textureSize": 4096, "texelDensity": 1024, "treeCards": false}
   },
   "grading": {
-    "note": "Provisional: parcel ground follows the shared road profile until terrain (#2) supplies parcel heights.",
+    "note": "Lot ground mirrors terrain's proposed parcelGround (dev/claude-terrain 0079d0d); fixtures/terrain.json overrides it once integrated.",
+    "ground": {"source": "abacus mirror of terrain parcelGround (#2, 0079d0d)", "drainToStreet": 0.02},
     "minFloorAboveGrade": 0.15, "minRiser": 0.1, "maxRiser": 0.19,
-    "pathCrossSlopeMax": 0.0208, "drivewayCrossSlopeMax": 0.05
+    "pathCrossSlopeMax": 0.0208, "pathRunningSlopeMax": 0.05,
+    "drivewayCrossSlopeMax": 0.05, "drivewayRunningSlopeMax": 0.12,
+    "maxLocalCutFill": 0.05,
+    "swaleDepth": [0.1, 0.3], "swaleMinFall": 0.01
   },
   "pbr": {"note": "Linear base-colour albedo plausibility bands.", "dielectricAlbedo": [0.02, 0.9], "metalAlbedoMin": 0.5},
   "species": {
@@ -50,12 +54,13 @@
     {"id": "abacus-house-east", "footprint": [22, 12, 31.5, 19], "storeys": 2, "storeyHeight": 3.0,
      "ridge": 8.6, "matches": 0, "floorY": 0.9,
      "door": {"x": 27, "face": "street", "width": 0.91, "height": 2.03, "steps": 4},
+     "rearSwale": {"width": 1.2, "depth": 0.15, "fall": 0.02, "outfall": "side yards to street"},
      "materials": {"walls": "painted-clapboard", "roof": "asphalt-shingle", "trim": "painted-wood"}}
   ],
   "clear": [
     {"id": "drive-west", "kind": "driveway", "rect": [-19.5, 9, -16.5, 19], "surface": "broom-concrete"},
     {"id": "drive-east", "kind": "driveway", "rect": [18, 9, 21, 19], "surface": "broom-concrete"},
-    {"id": "path-east", "kind": "path", "rect": [26.25, 9, 27.75, 12], "surface": "clay-brick-pavers"}
+    {"id": "path-east", "kind": "path", "rect": [26.25, 9, 27.75, 12], "surface": "clay-brick-pavers", "crossSlope": 0.015}
   ],
   "items": [
     {"id": "tree-w1", "kind": "tree", "species": "Acer rubrum", "at": [-32, 15], "trunk": 0.35, "height": 9, "canopyRadius": 1.8, "canopyBase": 2.6},

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { check, lampOn, illuminance, roadElevation } from './abacus-streetscape.mjs'
 import { plan } from './abacus-plan.mjs'
+import { groundAt } from './abacus-realism.mjs'
 
 const read = f => JSON.parse(readFileSync(new URL('../fixtures/' + f, import.meta.url), 'utf8'))
 const site = read('crossing.json'), street = read('abacus-streetscape.json')
@@ -63,14 +64,33 @@ test('plan views show before and after without changing the shared props', () =>
 test('realism: grading, species and materials report on the passing fixture', () => {
   const r = check(site, street)
   const house = r.grading.find(g => g.id === 'abacus-house-east')
-  assert.equal(house.gradeHigh, 0.42)
-  assert.equal(house.foundationStep, 0.285)
+  assert.equal(house.gradeHigh, 0.68)
+  assert.equal(house.foundationStep, 0.425)
   assert.ok(house.riser >= 0.1 && house.riser <= 0.19)
   assert.equal(r.trees.find(t => t.id === 'tree-w1').nearestHardscape, 'prop 0')
   assert.ok(r.trees.filter(t => t.rootGap !== undefined).every(t => t.rootGap >= street.species[t.species].rootClear))
   for (const m of r.materials) assert.ok(m.density.ultra >= street.quality.ultra.texelDensity && m.density.fast >= street.quality.fast.texelDensity, m.name)
-  assert.ok(r.warnings.some(w => w.startsWith('path-east cross-slope 3%')), 'provisional grade warning is surfaced')
+  const path = r.grading.find(g => g.id === 'path-east')
+  assert.deepEqual([path.naturalCrossSlope, path.crossSlope, path.running, path.edgeCutFill], [0.03, 0.015, 0.02, 0.011])
+  assert.ok(!r.warnings.some(w => w.includes('cross-slope') || w.includes('swale')))
   assert.ok(r.warnings.every(w => !r.errors.includes(w)))
+})
+
+test('lot ground matches the heights terrain published for parcels 1 and 2 (0079d0d)', () => {
+  const g = (x, z) => Math.round(groundAt(site, 0.02, x, z) * 100) / 100
+  assert.deepEqual([g(-34, 9), g(-13, 22), g(13, 22), g(34, 9)], [0.12, 1.01, 1.01, 0.12])
+  assert.equal(g(0, 6), 0.84, 'meets the walk edge with no step')
+})
+
+test('fixtures/terrain.json parcelGround overrides the abacus mirror when present', () => {
+  assert.match(check(site, street).hooks[0], /abacus mirror/)
+  const same = check(site, street, {parcelGround: {drainToStreet: 0.02}})
+  assert.deepEqual(same.errors, [])
+  assert.match(same.hooks[0], /fixtures\/terrain\.json/)
+  assert.ok(!same.warnings.some(w => w.includes('differs')))
+  const steeper = check(site, street, {parcelGround: {drainToStreet: 0.04}})
+  assert.ok(steeper.warnings.some(w => w.includes('differs from abacus mirror')))
+  assert.ok(steeper.grading[0].gradeHigh > same.grading[0].gradeHigh)
 })
 
 test('shrub beds stay below the sightline block height', () => {
@@ -122,6 +142,12 @@ for (const [reason, breakIt] of [
   ['not physically plausible for dielectric', (s, f) => { f.surfaces.materials.turf.albedo = 0.97 }],
   ['not physically plausible for metal', (s, f) => { f.surfaces.materials['aluminum-sign'].albedo = 0.3 }],
   ['ultra texel density', (s, f) => { f.surfaces.materials['broom-concrete'].tile = 8 }],
+  ['designed cross-slope 2.5%', (s, f) => { zone(f, 'path-east').crossSlope = 0.025 }],
+  ['path-east local regrade 0.011 m', (s, f) => { f.grading.maxLocalCutFill = 0.01 }],
+  ['running slope', (s, f) => { f.grading.ground.drainToStreet = 0.06; f.houses[0].floorY = 2 ; f.houses[0].door.steps = 9 }],
+  ['rear swale 3.5 m wider', (s, f) => { f.houses[0].rearSwale.width = 3.5 }],
+  ['rear swale depth', (s, f) => { f.houses[0].rearSwale.depth = 0.5 }],
+  ['rear swale fall', (s, f) => { f.houses[0].rearSwale.fall = 0.005 }],
   ['shrub bed on the sidewalk', (s, f) => { item(f, 'shrubs-w').rect = [-29.5, 4.5, -24, 5.5] }]
 ]) test('detects: ' + reason, () => {
   const s = structuredClone(site), f = structuredClone(street)
