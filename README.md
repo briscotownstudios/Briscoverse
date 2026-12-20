@@ -19,6 +19,8 @@ Use Node.js 22 or later. These checks need no credentials, network requests or i
 ```sh
 node tools/check-crossing.mjs fixtures/crossing.json
 node --test tools/check-crossing.test.mjs
+node tools/abacus-campus.mjs fixtures/abacus-campus.json
+node --test tools/abacus-campus.test.mjs
 ```
 
 Add tests for the new behavior. Open a draft pull request into `integration/next-world` from your assigned branch. Link the issue and include the commit, commands, results, failures and remaining checks. Avoid duplicate PRs. Leave merging and live publication to the integration owner.

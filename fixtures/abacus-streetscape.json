@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "unit": "m",
+  "site": "crossing.json",
+  "note": "Invented streetscape for the synthetic crossing. No real map, source, coordinates or assets.",
+  "references": {
+    "car": {"length": 4.5, "width": 1.8, "height": 1.5},
+    "door": {"width": 0.91, "height": 2.03},
+    "person": {"height": 1.75, "eye": 1.6}
+  },
+  "rules": {
+    "minWalkClearance": 1.2,
+    "walkHeadroom": 2.1,
+    "drivewayHeadroom": 4.0,
+    "driverSetback": 2.4,
+    "driverEye": 1.08,
+    "sightBlockHeight": 0.9,
+    "sightPermeableWidth": 0.4,
+    "sightDistance": {"pedestrian": 10, "vehicle": 25},
+    "lampOnBelowSunElevation": 1.0,
+    "nightMinLux": 1.0,
+    "nightAvgLux": 5.0,
+    "dayMaxLampLux": 0,
+    "fastUltraMinRatio": 0.75,
+    "sampleStep": 0.5
+  },
+  "quality": {
+    "fast": {"maxDynamicLights": 4, "shadows": false, "textureSize": 1024, "texelDensity": 256, "treeCards": true},
+    "ultra": {"maxDynamicLights": 64, "shadows": true, "textureSize": 4096, "texelDensity": 1024, "treeCards": false}
+  },
+  "grading": {
+    "note": "Lot ground mirrors terrain's proposed parcelGround (dev/claude-terrain 0079d0d); fixtures/terrain.json overrides it once integrated.",
+    "ground": {"source": "abacus mirror of terrain parcelGround (#2, 0079d0d)", "drainToStreet": 0.02},
+    "minFloorAboveGrade": 0.15, "minRiser": 0.1, "maxRiser": 0.19,
+    "pathCrossSlopeMax": 0.0208, "pathRunningSlopeMax": 0.05,
+    "drivewayCrossSlopeMax": 0.05, "drivewayRunningSlopeMax": 0.12,
+    "maxLocalCutFill": 0.05,
+    "swaleDepth": [0.1, 0.3], "swaleMinFall": 0.01
+  },
+  "pbr": {"note": "Linear base-colour albedo plausibility bands.", "dielectricAlbedo": [0.02, 0.9], "metalAlbedoMin": 0.5},
+  "species": {
+    "note": "Approximate typical mature sizes from common nursery/extension references; installed sizes must not exceed them.",
+    "Acer rubrum": {"matureHeight": [12, 21], "matureSpread": [9, 15], "rootClear": 1.5},
+    "Cercis canadensis": {"matureHeight": [6, 9], "matureSpread": [6, 10], "rootClear": 0.9},
+    "Amelanchier laevis": {"matureHeight": [5, 12], "matureSpread": [4, 8], "rootClear": 0.9},
+    "Buxus Green Velvet": {"matureHeight": [0.6, 1.2], "matureSpread": [0.6, 1.2]}
+  },
+  "kindMaterials": {"tree": "bark", "lamp": "powder-coated-steel", "sign": "aluminum-sign", "curb": "cast-concrete", "shrub": "boxwood-foliage"},
+  "existing": [
+    {"prop": 0, "kind": "house", "note": "Existing building in the shared fixture. Preserved; height unknown, treated as opaque."},
+    {"prop": 1, "kind": "unknown", "note": "Existing 1 m prop. Preserved; treated as opaque."}
+  ],
+  "houses": [
+    {"id": "abacus-house-east", "footprint": [22, 12, 31.5, 19], "storeys": 2, "storeyHeight": 3.0,
+     "ridge": 8.6, "matches": 0, "floorY": 0.9,
+     "door": {"x": 27, "face": "street", "width": 0.91, "height": 2.03, "steps": 4},
+     "rearSwale": {"width": 1.2, "depth": 0.15, "fall": 0.02, "outfall": "side yards to street"},
+     "materials": {"walls": "painted-clapboard", "roof": "asphalt-shingle", "trim": "painted-wood"}}
+  ],
+  "clear": [
+    {"id": "drive-west", "kind": "driveway", "rect": [-19.5, 9, -16.5, 19], "surface": "broom-concrete"},
+    {"id": "drive-east", "kind": "driveway", "rect": [18, 9, 21, 19], "surface": "broom-concrete"},
+    {"id": "path-east", "kind": "path", "rect": [26.25, 9, 27.75, 12], "surface": "clay-brick-pavers", "crossSlope": 0.015}
+  ],
+  "items": [
+    {"id": "tree-w1", "kind": "tree", "species": "Acer rubrum", "at": [-32, 15], "trunk": 0.35, "height": 9, "canopyRadius": 1.8, "canopyBase": 2.6},
+    {"id": "tree-w2", "kind": "tree", "species": "Cercis canadensis", "at": [-14.5, 15], "trunk": 0.25, "height": 6, "canopyRadius": 1.4, "canopyBase": 2.2},
+    {"id": "tree-e1", "kind": "tree", "species": "Cercis canadensis", "at": [15, 16], "trunk": 0.25, "height": 6, "canopyRadius": 1.4, "canopyBase": 2.2},
+    {"id": "tree-e2", "kind": "tree", "species": "Amelanchier laevis", "at": [32.75, 15], "trunk": 0.2, "height": 5, "canopyRadius": 1.1, "canopyBase": 2.0},
+
+    {"id": "lamp-w1", "kind": "lamp", "at": [-31, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+    {"id": "lamp-w2", "kind": "lamp", "at": [-21.5, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+    {"id": "lamp-w3", "kind": "lamp", "at": [-14, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+    {"id": "lamp-e1", "kind": "lamp", "at": [14.5, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+    {"id": "lamp-e2", "kind": "lamp", "at": [24, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+    {"id": "lamp-e3", "kind": "lamp", "at": [32, 9.4], "pole": 0.3, "height": 6, "lumens": 4000, "cct": 3000},
+
+    {"id": "sign-w", "kind": "sign", "text": "Synthetic Way", "at": [-13.4, 10.2], "post": 0.08, "panelWidth": 0.6, "panelBottom": 2.2, "height": 2.6},
+    {"id": "sign-e", "kind": "sign", "text": "Synthetic Way", "at": [13.4, 10.2], "post": 0.08, "panelWidth": 0.6, "panelBottom": 2.2, "height": 2.6},
+
+    {"id": "curb-w1", "kind": "curb", "rect": [-34, 9, -19.5, 9.15], "height": 0.15},
+    {"id": "curb-w2", "kind": "curb", "rect": [-16.5, 9, -13, 9.15], "height": 0.15},
+    {"id": "curb-e1", "kind": "curb", "rect": [13, 9, 18, 9.15], "height": 0.15},
+    {"id": "curb-e2", "kind": "curb", "rect": [21, 9, 26.25, 9.15], "height": 0.15},
+    {"id": "curb-e3", "kind": "curb", "rect": [27.75, 9, 34, 9.15], "height": 0.15},
+
+    {"id": "shrubs-w", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [-29.5, 11, -24, 11.9], "height": 0.6},
+    {"id": "shrubs-e1", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [22.4, 11, 25.8, 11.9], "height": 0.6},
+    {"id": "shrubs-e2", "kind": "shrub", "species": "Buxus Green Velvet", "rect": [28.2, 11, 31.2, 11.9], "height": 0.6}
+  ],
+  "surfaces": {
+    "default": "turf",
+    "materials": {
+      "turf": {"albedo": 0.21, "roughness": 0.95, "tile": 2},
+      "broom-concrete": {"albedo": 0.35, "roughness": 0.85, "tile": 2},
+      "clay-brick-pavers": {"albedo": 0.25, "roughness": 0.8, "tile": 1},
+      "painted-clapboard": {"albedo": 0.7, "roughness": 0.6, "tile": 2},
+      "asphalt-shingle": {"albedo": 0.1, "roughness": 0.9, "tile": 2},
+      "painted-wood": {"albedo": 0.75, "roughness": 0.5, "tile": 1},
+      "bark": {"albedo": 0.15, "roughness": 0.95, "tile": 1},
+      "cast-concrete": {"albedo": 0.4, "roughness": 0.8, "tile": 1},
+      "powder-coated-steel": {"albedo": 0.05, "roughness": 0.45, "tile": 1},
+      "aluminum-sign": {"albedo": 0.91, "roughness": 0.35, "metallic": 1, "tile": 0.6},
+      "boxwood-foliage": {"albedo": 0.12, "roughness": 0.7, "tile": 1}
+    }
+  }
+}

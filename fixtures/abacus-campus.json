@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "unit": "m",
+  "note": "Invented campus blockout for the synthetic workspace. No real map, source, coordinates or assets. Three example areas on three parcels sit behind a gate line, clear of a reserved water channel and the entry road. The live module ships privately; this fixture only exercises the placement contract.",
+  "reference": {
+    "vehicle": {"length": 5.0, "width": 2.0},
+    "person": {"height": 1.75}
+  },
+  "rules": {
+    "maxCoverage": 0.35,
+    "minSignHeight": 2.0,
+    "minBuildingSide": 4.0
+  },
+  "quality": {
+    "low": {"instances": true, "lod": "billboard", "shadows": false},
+    "ultra": {"instances": true, "lod": "mesh", "shadows": true}
+  },
+  "reserved": [
+    {"id": "entry-gate", "kind": "gate", "rect": [10, -4, 30, 0]},
+    {"id": "entry-road", "kind": "road", "rect": [0, -10, 70, -4]},
+    {"id": "channel", "kind": "water", "rect": [30, -75, 40, -10]}
+  ],
+  "areas": [
+    {
+      "id": "area-civic",
+      "parcel": [0, -40, 30, -10],
+      "sign": {"at": [6, -15], "height": 3.0, "status": "proposed", "text": "Proposed civic hall"},
+      "buildings": [
+        {"id": "civic-main", "kind": "shell", "footprint": [3, -38, 13, -28], "height": 8},
+        {"id": "civic-hall", "kind": "shell", "footprint": [16, -38, 24, -30], "height": 6},
+        {"id": "civic-annex", "kind": "shell", "footprint": [4, -25, 11, -18], "height": 5}
+      ]
+    },
+    {
+      "id": "area-east",
+      "parcel": [40, -40, 70, -10],
+      "sign": {"at": [46, -14], "height": 3.2, "status": "proposed", "text": "Proposed east commons"},
+      "buildings": [
+        {"id": "east-main", "kind": "shell", "footprint": [43, -38, 55, -26], "height": 9},
+        {"id": "east-wing", "kind": "shell", "footprint": [58, -38, 66, -30], "height": 6}
+      ]
+    },
+    {
+      "id": "area-cluster",
+      "parcel": [0, -75, 30, -45],
+      "sign": {"at": [6, -48], "height": 3.0, "status": "proposed", "text": "Proposed homes cluster"},
+      "buildings": [
+        {"id": "cluster-1", "kind": "shell", "footprint": [3, -72, 11, -64], "height": 5},
+        {"id": "cluster-2", "kind": "shell", "footprint": [14, -72, 22, -64], "height": 5},
+        {"id": "cluster-3", "kind": "shell", "footprint": [3, -60, 11, -52], "height": 5},
+        {"id": "cluster-4", "kind": "shell", "footprint": [14, -60, 22, -52], "height": 5}
+      ]
+    }
+  ]
+}
