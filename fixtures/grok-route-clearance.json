@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: both approach sidewalks are too narrow for the 0.4 m pedestrian envelope.",
+  "sampleStep": 0.25,
+  "waterLevel": -0.5,
+  "water": [-6, -24, 6, 24],
+  "deck": [-8, -6, 8, 6],
+  "sections": [
+    {"id": "left",  "road": [-36, -4, -8, 4], "walk": [-36, 4, -8, 5.3], "elevation": [0, 0.84]},
+    {"id": "span",  "road": [ -8, -4,  8, 4], "walk": [ -8, 4,  8, 5.3], "elevation": [0.84, 0.84]},
+    {"id": "right", "road": [  8, -4, 36, 4], "walk": [  8, 4, 36, 5.3], "elevation": [0.84, 0]}
+  ],
+  "routes": {
+    "pedestrian": {"z": 5, "radius": 0.4}
+  },
+  "blockers": [],
+  "colliders": [],
+  "founder": {"crestX": 0, "maxGrade": 0.083333},
+  "limits": {"maxGap": 0, "minEnvelopeClearance": 0, "maxPedestrianGrade": 0.083333}
+}

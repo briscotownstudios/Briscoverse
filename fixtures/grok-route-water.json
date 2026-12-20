@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: deck stops at z=5.0 so the pedestrian envelope leaves the deck over water.",
+  "sampleStep": 0.25,
+  "waterLevel": -0.5,
+  "water": [-6, -24, 6, 24],
+  "deck": [-8, -6, 8, 5.0],
+  "sections": [
+    {"id": "left",  "road": [-36, -4, -8, 4], "walk": [-36, 4, -8, 6], "elevation": [0, 0.84]},
+    {"id": "span",  "road": [ -8, -4,  8, 4], "walk": [ -8, 4,  8, 6], "elevation": [0.84, 0.84]},
+    {"id": "right", "road": [  8, -4, 36, 4], "walk": [  8, 4, 36, 6], "elevation": [0.84, 0]}
+  ],
+  "routes": {
+    "pedestrian": {"z": 5, "radius": 0.4}
+  },
+  "blockers": [],
+  "colliders": [],
+  "founder": {"crestX": 0, "maxGrade": 0.083333},
+  "limits": {"maxGap": 0, "minEnvelopeClearance": 0, "maxPedestrianGrade": 0.083333}
+}
