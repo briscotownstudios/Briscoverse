@@ -7,6 +7,7 @@ import { diagnose as diagnoseDrive } from './grok-vehicle-driving.mjs'
 import { diagnose as diagnoseInfra, lightState } from './grok-infrastructure-spec.mjs'
 import { diagnose as diagnoseSignals } from './grok-traffic-signals.mjs'
 import { diagnose as diagnoseNetwork } from './grok-road-network.mjs'
+import { diagnose as diagnoseCity } from './grok-city-network.mjs'
 
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
 
@@ -51,7 +52,7 @@ export function walkRoute(infra, mode) {
   return { findings, samples, legs: pts.map(p => p.id) }
 }
 
-export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json'), network = load('grok-network.json') } = {}) {
+export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json'), network = load('grok-network.json'), city = load('grok-city.json') } = {}) {
   const started = performance.now()
   const findings = []
   let samples = 0
@@ -88,6 +89,13 @@ export function runRegression({ drive = load('grok-drive.json'), infra = load('g
     samples += net.samples
     results['network_' + mode] = net.ok
     if (!net.ok) findings.push(...net.findings.map(f => ({ ...f, detail: mode + ' network: ' + f.detail })))
+
+    for (const direction of ['forward', 'reverse']) {
+      const cityRun = diagnoseCity(city, { mode, direction })
+      samples += cityRun.samples
+      results['city_' + mode + '_' + direction] = cityRun.ok
+      if (!cityRun.ok) findings.push(...cityRun.findings.map(f => ({ ...f, detail: mode + ' ' + direction + ' city: ' + f.detail })))
+    }
   }
 
   const unique = []
@@ -116,6 +124,10 @@ export function runRegression({ drive = load('grok-drive.json'), infra = load('g
       infra_night: results.infra_night,
       network_day: results.network_day,
       network_night: results.network_night,
+      city_day_forward: results.city_day_forward,
+      city_day_reverse: results.city_day_reverse,
+      city_night_forward: results.city_night_forward,
+      city_night_reverse: results.city_night_reverse,
       signals: results.signals
     }
   })

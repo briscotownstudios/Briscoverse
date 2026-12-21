@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: moving cart crosses the gate lane.",
+  "districtCount": 6,
+  "scale": {
+    "road": 1,
+    "sidewalk": 1,
+    "curb": 1
+  },
+  "limits": {
+    "roadWidth": 7,
+    "sidewalkWidth": 2,
+    "curbHeight": 0.15,
+    "interfaceTol": 0.05,
+    "minCartClearance": 1.2,
+    "minBridgeClearance": 1,
+    "minDockClearance": 0.8
+  },
+  "vehicle": {
+    "length": 5,
+    "width": 1.8,
+    "cruise": 10,
+    "accel": 2.4,
+    "brake": 6
+  },
+  "dt": 0.05,
+  "timeout": 70,
+  "throttle": 1,
+  "signal": {
+    "timings": {
+      "green": 6,
+      "yellow": 2.5,
+      "allRed": 1.2,
+      "pedWalk": 5,
+      "pedClear": 2
+    },
+    "yellowCommitDistance": 8,
+    "safeStopDecel": 6,
+    "axis": "ew"
+  },
+  "districts": [
+    {
+      "id": "city-core",
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          40,
+          0,
+          0
+        ]
+      ],
+      "signal": {
+        "stop": [
+          36,
+          0,
+          0
+        ]
+      },
+      "crosswalk": {
+        "at": [
+          38,
+          0,
+          0
+        ],
+        "occupiedUntil": 3.5
+      }
+    },
+    {
+      "id": "gate",
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          40,
+          0,
+          0
+        ],
+        [
+          80,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "stone-field",
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          20,
+          0,
+          0
+        ],
+        [
+          20,
+          0,
+          60
+        ]
+      ]
+    },
+    {
+      "id": "east-cove",
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          20,
+          0,
+          60
+        ],
+        [
+          20,
+          0,
+          88
+        ]
+      ]
+    },
+    {
+      "id": "waterfront",
+      "roadWidth": 7,
+      "sidewalkWidth": 2.4,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          20,
+          0,
+          0
+        ],
+        [
+          20,
+          0,
+          12
+        ],
+        [
+          36,
+          0,
+          12
+        ]
+      ]
+    },
+    {
+      "id": "pier-dock",
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15,
+      "centerline": [
+        [
+          36,
+          0,
+          12
+        ],
+        [
+          36,
+          0,
+          40
+        ]
+      ],
+      "dock": {
+        "at": [
+          46,
+          0,
+          38
+        ],
+        "clearance": 1
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "city-core",
+      "to": "gate",
+      "at": [
+        40,
+        0,
+        0
+      ],
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15
+    },
+    {
+      "from": "city-core",
+      "to": "waterfront",
+      "at": [
+        20,
+        0,
+        0
+      ],
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15
+    },
+    {
+      "from": "waterfront",
+      "to": "pier-dock",
+      "at": [
+        36,
+        0,
+        12
+      ],
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15
+    },
+    {
+      "from": "city-core",
+      "to": "stone-field",
+      "at": [
+        20,
+        0,
+        0
+      ],
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15
+    },
+    {
+      "from": "stone-field",
+      "to": "east-cove",
+      "at": [
+        20,
+        0,
+        60
+      ],
+      "roadWidth": 7,
+      "sidewalkWidth": 2,
+      "curbHeight": 0.15
+    }
+  ],
+  "routes": {
+    "forward": [
+      "city-core",
+      "gate"
+    ],
+    "reverse": [
+      "gate",
+      "city-core"
+    ]
+  },
+  "carts": [
+    {
+      "id": "gate-cart",
+      "radius": 1.6,
+      "speed": 2,
+      "path": [
+        [
+          58,
+          0,
+          -2
+        ],
+        [
+          58,
+          0,
+          2
+        ]
+      ]
+    }
+  ],
+  "water": [
+    44,
+    16,
+    72,
+    34
+  ],
+  "bridge": {
+    "id": "city-bridge",
+    "deck": [
+      44,
+      -4,
+      56,
+      4
+    ],
+    "approachFrom": "city-core",
+    "approachTo": "gate",
+    "clearance": 1.4
+  },
+  "terrain": {
+    "readOnly": true,
+    "waterLevel": -0.5,
+    "footprint": [
+      -10,
+      -20,
+      100,
+      100
+    ],
+    "samples": [
+      {
+        "x": 20,
+        "z": 0,
+        "y": 0
+      },
+      {
+        "x": 50,
+        "z": 0,
+        "y": 0
+      },
+      {
+        "x": 36,
+        "z": 24,
+        "y": 0
+      }
+    ]
+  },
+  "lights": [
+    {
+      "id": "C1",
+      "x": 20,
+      "z": 3
+    },
+    {
+      "id": "C2",
+      "x": 60,
+      "z": 3
+    }
+  ]
+}
