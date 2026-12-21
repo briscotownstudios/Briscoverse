@@ -1,0 +1,717 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: section-03 exit is shifted 1.5 m off the bridge seam and lane width changes.",
+  "limits": {
+    "laneWidth": 3.5,
+    "minTurnRadius": 8,
+    "maxHeadingDelta": 0.14,
+    "maxSeamGap": 0.05,
+    "maxElevationStep": 0.02,
+    "minWalkWidth": 1.2,
+    "minCollisionClearance": 0.4
+  },
+  "terrain": {
+    "readOnly": true,
+    "waterLevel": -0.5,
+    "footprint": [
+      -20,
+      -20,
+      140,
+      90
+    ],
+    "samples": [
+      {
+        "x": 10,
+        "z": 0,
+        "y": 0
+      },
+      {
+        "x": 36,
+        "z": 16,
+        "y": 0
+      },
+      {
+        "x": 48,
+        "z": 0,
+        "y": 0
+      },
+      {
+        "x": 20,
+        "z": 62,
+        "y": 0
+      },
+      {
+        "x": 42,
+        "z": 38,
+        "y": 0
+      }
+    ]
+  },
+  "water": [
+    42,
+    10,
+    70,
+    34
+  ],
+  "church": {
+    "x": 18,
+    "y": 0,
+    "z": 66
+  },
+  "bridge": {
+    "id": "main-bridge",
+    "x": 48,
+    "deck": [
+      40,
+      -6,
+      56,
+      6
+    ]
+  },
+  "pier": {
+    "branchX": 36,
+    "mainBridgeX": 48,
+    "deck": [
+      34,
+      8,
+      38,
+      42
+    ],
+    "buildings": 2,
+    "boats": 2,
+    "additionalDock": true
+  },
+  "sections": [
+    {
+      "id": "section-01",
+      "name": "main-city-west",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": -1.5708,
+      "turnRadius": 12,
+      "entry": [
+        0,
+        0,
+        20
+      ],
+      "exit": [
+        0,
+        0,
+        0
+      ],
+      "walkEntry": [
+        2,
+        0.15,
+        20
+      ],
+      "walkExit": [
+        2,
+        0.15,
+        0
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-02",
+      "name": "main-city-center",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 12,
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "exit": [
+        20,
+        0,
+        0
+      ],
+      "walkEntry": [
+        0,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        20,
+        0.15,
+        2
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-03",
+      "name": "main-city-east",
+      "lanes": 2,
+      "laneWidth": 2.4,
+      "heading": 0,
+      "turnRadius": 12,
+      "entry": [
+        20,
+        0,
+        0
+      ],
+      "exit": [
+        40,
+        0,
+        1.5
+      ],
+      "walkEntry": [
+        20,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        40,
+        0.15,
+        2
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-13",
+      "name": "main-bridge",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 16,
+      "entry": [
+        40,
+        0,
+        0
+      ],
+      "exit": [
+        56,
+        0,
+        0
+      ],
+      "walkEntry": [
+        40,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        56,
+        0.15,
+        2
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-14",
+      "name": "bridge-east",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 12,
+      "entry": [
+        56,
+        0,
+        0
+      ],
+      "exit": [
+        80,
+        0,
+        0
+      ],
+      "walkEntry": [
+        56,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        80,
+        0.15,
+        2
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-04",
+      "name": "gate-corridor",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 12,
+      "entry": [
+        80,
+        0,
+        0
+      ],
+      "exit": [
+        90,
+        0,
+        0
+      ],
+      "walkEntry": [
+        80,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        90,
+        0.15,
+        2
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-05",
+      "name": "bend",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0.7854,
+      "turnRadius": 20,
+      "entry": [
+        90,
+        0,
+        0
+      ],
+      "exit": [
+        110,
+        0,
+        20
+      ],
+      "walkEntry": [
+        90,
+        0.15,
+        2
+      ],
+      "walkExit": [
+        108,
+        0.15,
+        20
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-06",
+      "name": "return-corridor",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 3.1416,
+      "turnRadius": 12,
+      "entry": [
+        110,
+        0,
+        20
+      ],
+      "exit": [
+        0,
+        0,
+        20
+      ],
+      "walkEntry": [
+        110,
+        0.15,
+        18
+      ],
+      "walkExit": [
+        0,
+        0.15,
+        18
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-07",
+      "name": "stone-approach",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 1.5708,
+      "turnRadius": 12,
+      "entry": [
+        20,
+        0,
+        20
+      ],
+      "exit": [
+        20,
+        0,
+        58
+      ],
+      "walkEntry": [
+        22,
+        0.15,
+        20
+      ],
+      "walkExit": [
+        22,
+        0.15,
+        58
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-08",
+      "name": "stone-field-crossing",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 1.5708,
+      "turnRadius": 10,
+      "entry": [
+        20,
+        0,
+        58
+      ],
+      "exit": [
+        20,
+        0,
+        66
+      ],
+      "walkEntry": [
+        22,
+        0.15,
+        58
+      ],
+      "walkExit": [
+        22,
+        0.15,
+        66
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-09",
+      "name": "east-cove",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 1.5708,
+      "turnRadius": 10,
+      "entry": [
+        20,
+        0,
+        66
+      ],
+      "exit": [
+        20,
+        0,
+        80
+      ],
+      "walkEntry": [
+        22,
+        0.15,
+        66
+      ],
+      "walkExit": [
+        22,
+        0.15,
+        80
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-10",
+      "name": "waterfront-promenade",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 1.5708,
+      "turnRadius": 10,
+      "entry": [
+        20,
+        0,
+        0
+      ],
+      "exit": [
+        20,
+        0,
+        8
+      ],
+      "walkEntry": [
+        22,
+        0.15,
+        0
+      ],
+      "walkExit": [
+        22,
+        0.15,
+        8
+      ],
+      "walkWidth": 2.4,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-11",
+      "name": "pier-branch",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 10,
+      "entry": [
+        20,
+        0,
+        8
+      ],
+      "exit": [
+        36,
+        0,
+        8
+      ],
+      "walkEntry": [
+        20,
+        0.15,
+        10
+      ],
+      "walkExit": [
+        36,
+        0.15,
+        10
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-12",
+      "name": "long-pier",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 1.5708,
+      "turnRadius": 10,
+      "entry": [
+        36,
+        0,
+        8
+      ],
+      "exit": [
+        36,
+        0,
+        42
+      ],
+      "walkEntry": [
+        37.6,
+        0.15,
+        8
+      ],
+      "walkExit": [
+        37.6,
+        0.15,
+        42
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    },
+    {
+      "id": "section-15",
+      "name": "additional-dock",
+      "lanes": 2,
+      "laneWidth": 3.5,
+      "heading": 0,
+      "turnRadius": 10,
+      "entry": [
+        36,
+        0,
+        38
+      ],
+      "exit": [
+        46,
+        0,
+        38
+      ],
+      "walkEntry": [
+        36,
+        0.15,
+        40
+      ],
+      "walkExit": [
+        46,
+        0.15,
+        40
+      ],
+      "walkWidth": 2,
+      "curbY": 0.15
+    }
+  ],
+  "vehicleLinks": [
+    [
+      "section-01",
+      "section-02"
+    ],
+    [
+      "section-02",
+      "section-03"
+    ],
+    [
+      "section-03",
+      "section-13"
+    ],
+    [
+      "section-13",
+      "section-14"
+    ],
+    [
+      "section-14",
+      "section-04"
+    ],
+    [
+      "section-04",
+      "section-05"
+    ],
+    [
+      "section-05",
+      "section-06"
+    ],
+    [
+      "section-06",
+      "section-01"
+    ],
+    [
+      "section-02",
+      "section-10"
+    ],
+    [
+      "section-10",
+      "section-11"
+    ],
+    [
+      "section-11",
+      "section-12"
+    ],
+    [
+      "section-12",
+      "section-15"
+    ],
+    [
+      "section-06",
+      "section-07"
+    ],
+    [
+      "section-07",
+      "section-08"
+    ],
+    [
+      "section-08",
+      "section-09"
+    ]
+  ],
+  "walkLinks": [
+    [
+      "section-01",
+      "section-02"
+    ],
+    [
+      "section-02",
+      "section-03"
+    ],
+    [
+      "section-03",
+      "section-13"
+    ],
+    [
+      "section-13",
+      "section-14"
+    ],
+    [
+      "section-14",
+      "section-04"
+    ],
+    [
+      "section-04",
+      "section-05"
+    ],
+    [
+      "section-05",
+      "section-06"
+    ],
+    [
+      "section-06",
+      "section-01"
+    ],
+    [
+      "section-02",
+      "section-10"
+    ],
+    [
+      "section-10",
+      "section-11"
+    ],
+    [
+      "section-11",
+      "section-12"
+    ],
+    [
+      "section-12",
+      "section-15"
+    ],
+    [
+      "section-06",
+      "section-07"
+    ],
+    [
+      "section-07",
+      "section-08"
+    ],
+    [
+      "section-08",
+      "section-09"
+    ]
+  ],
+  "ramps": [
+    {
+      "id": "waterfront-ramp",
+      "from": "section-02",
+      "to": "section-10",
+      "grade": 0.05,
+      "width": 1.4,
+      "at": [
+        20,
+        0.1,
+        4
+      ]
+    }
+  ],
+  "abutments": [
+    {
+      "id": "bridge-west",
+      "at": [
+        40,
+        0,
+        0
+      ],
+      "clearance": 1.2
+    },
+    {
+      "id": "bridge-east",
+      "at": [
+        56,
+        0,
+        0
+      ],
+      "clearance": 1.2
+    },
+    {
+      "id": "dock-face",
+      "at": [
+        46,
+        0,
+        38
+      ],
+      "clearance": 1
+    }
+  ],
+  "promenadeLights": [
+    {
+      "id": "P1",
+      "x": 22,
+      "z": 8
+    },
+    {
+      "id": "P2",
+      "x": 36,
+      "z": 20
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { runRegression, walkRoute } from './grok-regression.mjs'
 import { diagnose as diagnoseDrive } from './grok-vehicle-driving.mjs'
 import { diagnose as diagnoseInfra } from './grok-infrastructure-spec.mjs'
+import { diagnose as diagnoseNetwork } from './grok-road-network.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
@@ -18,6 +19,8 @@ test('day and night driving and walking regression passes', () => {
   assert.equal(result.measurements.drive_night, true)
   assert.equal(result.measurements.walk_day, true)
   assert.equal(result.measurements.walk_night, true)
+  assert.equal(result.measurements.network_day, true)
+  assert.equal(result.measurements.network_night, true)
   assert.equal(result.measurements.passed, result.measurements.checks)
   assert.ok(result.samples > 0)
   assert.match(result.scope, /not real playable game verification/)
@@ -57,10 +60,21 @@ for (const [file, mode, code] of [
   assert.ok(result.findings.some(f => f.code === code), JSON.stringify(result.findings))
 })
 
+for (const [file, code] of [
+  ['grok-network-disconnected.json', 'vehicle_unreachable'],
+  ['grok-network-seam.json', 'lane_seam'],
+  ['grok-network-water.json', 'unsafe_water_entry']
+]) test('network detector catches ' + code, () => {
+  const result = diagnoseNetwork(load(file), 'day')
+  assert.ok(result.findings.some(f => f.code === code), JSON.stringify(result.findings))
+})
+
 test('CLI regression exits 0', () => {
   const pass = spawnSync(process.execPath, ['tools/grok-regression.mjs'], { encoding: 'utf8', cwd: root })
   assert.equal(pass.status, 0, pass.stderr)
   assert.match(pass.stdout, /PASS synthetic day\/night driving and walking regression/)
   assert.match(pass.stdout, /drive_day: true/)
   assert.match(pass.stdout, /walk_night: true/)
+  assert.match(pass.stdout, /network_day: true/)
+  assert.match(pass.stdout, /network_night: true/)
 })

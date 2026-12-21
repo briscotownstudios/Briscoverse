@@ -6,6 +6,7 @@ import { finding, formatReport, report } from './grok-diag.mjs'
 import { diagnose as diagnoseDrive } from './grok-vehicle-driving.mjs'
 import { diagnose as diagnoseInfra, lightState } from './grok-infrastructure-spec.mjs'
 import { diagnose as diagnoseSignals } from './grok-traffic-signals.mjs'
+import { diagnose as diagnoseNetwork } from './grok-road-network.mjs'
 
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
 
@@ -50,7 +51,7 @@ export function walkRoute(infra, mode) {
   return { findings, samples, legs: pts.map(p => p.id) }
 }
 
-export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json') } = {}) {
+export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json'), network = load('grok-network.json') } = {}) {
   const started = performance.now()
   const findings = []
   let samples = 0
@@ -82,6 +83,11 @@ export function runRegression({ drive = load('grok-drive.json'), infra = load('g
     samples += walked.samples
     results['walk_' + mode] = walked.findings.length === 0
     findings.push(...walked.findings)
+
+    const net = diagnoseNetwork(network, mode)
+    samples += net.samples
+    results['network_' + mode] = net.ok
+    if (!net.ok) findings.push(...net.findings.map(f => ({ ...f, detail: mode + ' network: ' + f.detail })))
   }
 
   const unique = []
@@ -108,6 +114,8 @@ export function runRegression({ drive = load('grok-drive.json'), infra = load('g
       walk_night: results.walk_night,
       infra_day: results.infra_day,
       infra_night: results.infra_night,
+      network_day: results.network_day,
+      network_night: results.network_night,
       signals: results.signals
     }
   })
