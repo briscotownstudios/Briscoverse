@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runRegression, walkRoute } from './grok-regression.mjs'
+import { diagnose as diagnoseDrive } from './grok-vehicle-driving.mjs'
+import { diagnose as diagnoseInfra } from './grok-infrastructure-spec.mjs'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
+
+test('day and night driving and walking regression passes', () => {
+  const result = runRegression()
+  assert.equal(result.ok, true, JSON.stringify(result.findings))
+  assert.equal(result.measurements.drive_day, true)
+  assert.equal(result.measurements.drive_night, true)
+  assert.equal(result.measurements.walk_day, true)
+  assert.equal(result.measurements.walk_night, true)
+  assert.equal(result.measurements.passed, result.measurements.checks)
+  assert.ok(result.samples > 0)
+  assert.match(result.scope, /not real playable game verification/)
+})
+
+test('walking route covers city, bridge, Stone Field, pier and dock', () => {
+  const walked = walkRoute(load('grok-infrastructure.json'), 'night')
+  assert.deepEqual(walked.findings, [])
+  for (const id of ['city', 'bridge', 'stone-field', 'pier', 'dock']) {
+    assert.ok(walked.legs.includes(id))
+  }
+})
+
+test('night walk fails when streetlights stay dark', () => {
+  const walked = walkRoute(load('grok-infra-night-lights.json'), 'night')
+  assert.ok(walked.findings.some(f => f.code === 'night_walk_visibility'))
+})
+
+for (const [file, code] of [
+  ['grok-drive-latched-red.json', 'latched_red'],
+  ['grok-drive-barrier.json', 'invisible_barrier'],
+  ['grok-drive-cart.json', 'cart_deadlock'],
+  ['grok-drive-queue.json', 'queue_stall'],
+  ['grok-drive-lane.json', 'lane_intrusion']
+]) test('regression detectors catch ' + code, () => {
+  const result = diagnoseDrive(load(file))
+  assert.ok(result.findings.some(f => f.code === code), JSON.stringify(result.findings))
+})
+
+for (const [file, mode, code] of [
+  ['grok-infra-dup-crossing.json', 'day', 'stone_field_count'],
+  ['grok-infra-pier-after-bridge.json', 'day', 'pier_branch_order'],
+  ['grok-infra-missing-deck.json', 'day', 'deck_buildings'],
+  ['grok-infra-night-lights.json', 'night', 'night_light']
+]) test('structural detector catches ' + code, () => {
+  const result = diagnoseInfra(load(file), mode)
+  assert.ok(result.findings.some(f => f.code === code), JSON.stringify(result.findings))
+})
+
+test('CLI regression exits 0', () => {
+  const pass = spawnSync(process.execPath, ['tools/grok-regression.mjs'], { encoding: 'utf8', cwd: root })
+  assert.equal(pass.status, 0, pass.stderr)
+  assert.match(pass.stdout, /PASS synthetic day\/night driving and walking regression/)
+  assert.match(pass.stdout, /drive_day: true/)
+  assert.match(pass.stdout, /walk_night: true/)
+})
