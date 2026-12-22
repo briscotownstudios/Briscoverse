@@ -31,15 +31,17 @@
       "sidewalkWidth": 2,
       "curbHeight": 0.15,
       "centerline": [[0, 0, 0], [40, 0, 0]],
-      "signal": { "stop": [36, 0, 0] },
-      "crosswalk": { "at": [38, 0, 0], "occupiedUntil": 3.5 }
+      "signal": { "id": "core-stop", "stop": [36, 0, 0], "holdSeconds": 2.5 },
+      "crosswalk": { "id": "core-walk", "at": [37, 0, 0], "occupiedFor": 2.5 }
     },
     {
       "id": "gate",
       "roadWidth": 7,
       "sidewalkWidth": 2,
       "curbHeight": 0.15,
-      "centerline": [[40, 0, 0], [80, 0, 0]]
+      "centerline": [[40, 0, 0], [80, 0, 0]],
+      "signal": { "id": "gate-stop", "stop": [70, 0, 0], "holdSeconds": 2.5 },
+      "crosswalk": { "id": "gate-walk", "at": [69, 0, 0], "occupiedFor": 2.5 }
     },
     {
       "id": "stone-field",

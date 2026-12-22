@@ -8,6 +8,7 @@ import { diagnose as diagnoseInfra, lightState } from './grok-infrastructure-spe
 import { diagnose as diagnoseSignals } from './grok-traffic-signals.mjs'
 import { diagnose as diagnoseNetwork } from './grok-road-network.mjs'
 import { diagnose as diagnoseCity } from './grok-city-network.mjs'
+import { diagnose as diagnoseMixed } from './grok-mixed-frame-timing.mjs'
 
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
 
@@ -52,11 +53,16 @@ export function walkRoute(infra, mode) {
   return { findings, samples, legs: pts.map(p => p.id) }
 }
 
-export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json'), network = load('grok-network.json'), city = load('grok-city.json') } = {}) {
+export function runRegression({ drive = load('grok-drive.json'), infra = load('grok-infrastructure.json'), signals = load('grok-signals.json'), network = load('grok-network.json'), city = load('grok-city.json'), mixed = load('grok-mixed-frame.json') } = {}) {
   const started = performance.now()
   const findings = []
   let samples = 0
   const results = {}
+
+  const mixedRun = diagnoseMixed(mixed)
+  samples += mixedRun.samples
+  results.mixed_frame = mixedRun.ok
+  if (!mixedRun.ok) findings.push(...mixedRun.findings)
 
   const signal = diagnoseSignals(signals)
   samples += signal.samples
@@ -128,6 +134,7 @@ export function runRegression({ drive = load('grok-drive.json'), infra = load('g
       city_day_reverse: results.city_day_reverse,
       city_night_forward: results.city_night_forward,
       city_night_reverse: results.city_night_reverse,
+      mixed_frame: results.mixed_frame,
       signals: results.signals
     }
   })

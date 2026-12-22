@@ -88,51 +88,150 @@ function cartPose(cart, t) {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
 }
 
-export function simulateTraversal(data, direction = 'forward') {
+export function collectControls(data) {
+  const signals = []
+  const crosswalks = []
+  for (const d of data.districts ?? []) {
+    if (d.signal) {
+      signals.push({
+        id: d.signal.id ?? d.id + '-stop',
+        kind: 'signal',
+        at: d.signal.stop,
+        holdSeconds: d.signal.holdSeconds ?? 2,
+        forceRedDirections: d.signal.forceRedDirections ?? ['forward', 'reverse']
+      })
+    }
+    if (d.crosswalk) {
+      crosswalks.push({
+        id: d.crosswalk.id ?? d.id + '-walk',
+        kind: 'crosswalk',
+        at: d.crosswalk.at,
+        occupiedFor: d.crosswalk.occupiedFor ?? d.crosswalk.occupiedUntil ?? 2
+      })
+    }
+  }
+  return { signals, crosswalks }
+}
+
+function controlS(path, at) {
+  let best = Infinity, s = 0
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i]
+    const vx = b.x - a.x, vz = b.z - a.z
+    const len2 = vx * vx + vz * vz
+    const t = len2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((at[0] - a.x) * vx + (at[2] - a.z) * vz) / len2))
+    const x = a.x + vx * t, z = a.z + vz * t
+    const d = Math.hypot(at[0] - x, at[2] - z)
+    if (d < best) { best = d; s = a.s + (b.s - a.s) * t }
+  }
+  return { s, gap: best }
+}
+
+function frameDeltas(data, frames) {
+  if (frames?.length) return frames
+  if (data.framesMs?.length) return data.framesMs.map(ms => ms / 1000)
+  if (data.framePlan?.length) {
+    const out = []
+    for (const step of data.framePlan) {
+      for (let i = 0; i < step.count; i++) out.push(step.dtMs / 1000)
+    }
+    return out
+  }
+  const n = Math.ceil(data.timeout / data.dt)
+  return Array.from({ length: n }, () => data.dt)
+}
+
+export function simulateTraversal(data, direction = 'forward', frames = null) {
   const route = data.routes[direction]
   const path = pathFromRoute(data.districts, route, direction)
   const length = path.at(-1)?.s ?? 0
   const ctl = createController({ timings: data.signal.timings })
   const signalOffset = data.signal.timings.green + data.signal.timings.yellow + data.signal.timings.allRed
   const v = data.vehicle
-  const dt = data.dt
+  const deltas = frameDeltas(data, frames)
+  const { signals, crosswalks } = collectControls(data)
+  const controls = [...signals, ...crosswalks].map(c => ({
+    ...c,
+    s: controlS(path, c.at).s,
+    onRoute: controlS(path, c.at).gap <= 1.5
+  })).filter(c => c.onRoute).sort((a, b) => a.s - b.s)
+
   let t = 0, s = 0, speed = 0
   let samples = 0
+  let frameCount = 0
+  let maxFrameDelta = 0
   const stops = []
   const releases = []
+  const bars = Object.fromEntries(controls.map(c => [c.id, {
+    id: c.id,
+    kind: c.kind,
+    direction,
+    at: { x: c.at[0], y: c.at[1], z: c.at[2] },
+    lightOnEntry: null,
+    encountered: false,
+    stopped: false,
+    holdDuration: 0,
+    released: false,
+    heldAcceleratorRelease: false,
+    requiredStop: false,
+    entryT: null,
+    stopT: null
+  }]))
   let holding = null
-  let failedRelease = false
   let minCart = Infinity
-  const crosswalk = data.districts.flatMap(d => d.crosswalk ? [d.crosswalk] : [])[0]
-  const signalStop = data.districts.flatMap(d => d.signal ? [d.signal.stop] : [])[0]
+  const skip = new Set(data.defects?.skipStops?.[direction] ?? [])
 
-  while (t < data.timeout && s < length - 0.3) {
+  for (const dt of deltas) {
+    if (t >= data.timeout || s >= length - 0.3) break
+    maxFrameDelta = Math.max(maxFrameDelta, dt)
+    frameCount++
     const pose = atS(path, s)
-    const signal = ctl.signal(data.signal.axis, t + signalOffset)
+    const shared = ctl.signal(data.signal.axis, t + signalOffset)
     let target = v.cruise
     let reason = null
-    const distStop = signalStop ? Math.hypot(pose.x - signalStop[0], pose.z - signalStop[2]) : Infinity
-    const approaching = signalStop && distStop < 16 && s < (path.find(p => Math.hypot(p.x - signalStop[0], p.z - signalStop[2]) < 0.6)?.s ?? length) + 0.4
+    let active = null
 
-    if (approaching) {
-      const decision = decideApproach({
-        signal,
-        distanceToStop: distStop,
-        speed: Math.max(speed, 0.1),
-        yellowCommitDistance: data.signal.yellowCommitDistance,
-        safeStopDecel: data.signal.safeStopDecel
-      })
-      if (decision.stop && distStop < 14) {
-        target = 0
-        reason = signal === 'red' ? 'red_light' : 'yellow_stop'
+    for (const c of controls) {
+      const rec = bars[c.id]
+      const distBar = c.s - s
+      const approaching = distBar > -0.4 && distBar < 16
+      if (approaching && !rec.encountered) {
+        rec.encountered = true
+        rec.entryT = t
+        rec.lightOnEntry = c.kind === 'signal'
+          ? ((c.forceRedDirections ?? []).includes(direction) ? 'red' : shared)
+          : (t < (rec.entryT + c.occupiedFor) ? 'occupied' : 'clear')
+        if (c.kind === 'crosswalk') rec.lightOnEntry = 'occupied'
       }
-    }
+      if (!approaching) continue
+      if (skip.has(c.id)) {
+        if (c.kind === 'signal' && (c.forceRedDirections ?? []).includes(direction)) {
+          bars[c.id].requiredStop = true
+          bars[c.id].lightOnEntry = 'red'
+        }
+        continue
+      }
 
-    const occupied = crosswalk && t < crosswalk.occupiedUntil
-    const distWalk = crosswalk ? Math.hypot(pose.x - crosswalk.at[0], pose.z - crosswalk.at[2]) : Infinity
-    if (occupied && distWalk < 12) {
-      target = 0
-      reason = 'crosswalk_occupied'
+      if (c.kind === 'signal') {
+        const light = rec.lightOnEntry === 'red' || (rec.stopped && !rec.released) ? (rec.released ? 'green' : 'red') : shared
+        const held = rec.stopped && !rec.released && (t - rec.stopT) < c.holdSeconds
+        const mustStop = !rec.released && (rec.lightOnEntry === 'red' || rec.lightOnEntry === 'yellow' || held || data.defects?.latchAfterStop)
+        if (mustStop && distBar < 14) {
+          target = 0
+          reason = rec.lightOnEntry === 'yellow' ? 'yellow_stop' : 'red_light'
+          active = c
+          rec.requiredStop = true
+        }
+      } else {
+        const occupied = rec.entryT !== null && (t - rec.entryT) < c.occupiedFor && !rec.released
+        if (occupied && distBar < 12) {
+          target = 0
+          reason = 'crosswalk_occupied'
+          active = c
+          rec.requiredStop = true
+          rec.lightOnEntry = 'occupied'
+        }
+      }
     }
 
     for (const cart of data.carts ?? []) {
@@ -145,7 +244,7 @@ export function simulateTraversal(data, direction = 'forward') {
       }
     }
 
-    if (data.defects?.latchAfterStop && holding && signal === 'green' && !occupied) {
+    if (data.defects?.latchAfterStop && holding) {
       target = 0
       reason = 'latched_release'
     }
@@ -153,32 +252,77 @@ export function simulateTraversal(data, direction = 'forward') {
     const accel = target > speed ? v.accel * data.throttle : -v.brake
     speed = Math.max(0, speed + accel * dt)
     if (speed < 0.12 && target === 0) speed = 0
-    if (reason && (reason === 'cart_clearance' || reason === 'latched_release')) speed = 0
+    if (reason && (reason === 'cart_clearance' || reason === 'latched_release' || reason === 'red_light' || reason === 'crosswalk_occupied' || reason === 'yellow_stop')) {
+      if (target === 0 && distToActive(active, s) < 3) speed = 0
+    }
+    const prevS = s
     s = Math.min(length, s + speed * dt)
     samples++
 
-    if (speed === 0 && reason && !holding) {
-      holding = { reason, t, x: pose.x, y: pose.y, z: pose.z, throttle: data.throttle }
+    if (speed === 0 && reason && active && !bars[active.id].stopped) {
+      bars[active.id].stopped = true
+      bars[active.id].stopT = t
+      holding = { id: active.id, reason, t, x: pose.x, y: pose.y, z: pose.z, throttle: data.throttle }
       stops.push(holding)
     }
-    const canRelease = holding && data.throttle === 1 && signal === 'green' && !occupied
-      && !(data.defects?.latchAfterStop)
-      && (reason !== 'cart_clearance')
-    if (canRelease && holding.reason !== 'latched_release') {
-      releases.push({ t, x: pose.x, y: pose.y, z: pose.z, from: holding.reason, throttle: data.throttle })
-      holding = null
+
+    if (holding && !data.defects?.latchAfterStop && data.throttle === 1) {
+      const c = controls.find(x => x.id === holding.id)
+      const rec = bars[holding.id]
+      const ready = c.kind === 'signal'
+        ? (t - rec.stopT) >= c.holdSeconds
+        : (t - rec.entryT) >= c.occupiedFor
+      if (ready && reason !== 'cart_clearance') {
+        rec.released = true
+        rec.holdDuration = round(t - rec.stopT)
+        rec.heldAcceleratorRelease = data.throttle === 1
+        releases.push({ id: holding.id, t, x: pose.x, y: pose.y, z: pose.z, from: holding.reason, throttle: data.throttle })
+        holding = null
+      }
+    }
+
+    // A large frame delta can jump a required stop bar.
+    for (const c of controls) {
+      const rec = bars[c.id]
+      if (prevS < c.s - 0.2 && s > c.s + 0.8 && rec.requiredStop && !rec.stopped) {
+        rec.skipped = true
+      }
+      if (s > c.s + 0.8 && !rec.encountered) rec.missed = true
     }
     t += dt
   }
 
-  if (holding) failedRelease = true
+  for (const c of controls) {
+    const rec = bars[c.id]
+    if (s > c.s + 0.8 && !rec.encountered) rec.missed = true
+    if (c.kind === 'crosswalk' && rec.requiredStop && (!rec.stopped || !rec.released)) {
+      const near = controls.find(other => other.kind === 'signal' && Math.abs(other.s - c.s) <= 4 && bars[other.id].stopped && bars[other.id].heldAcceleratorRelease)
+      if (near && bars[near.id].holdDuration + 1e-9 >= c.occupiedFor) {
+        rec.stopped = true
+        rec.released = true
+        rec.heldAcceleratorRelease = true
+        rec.holdDuration = bars[near.id].holdDuration
+        rec.skipped = false
+      }
+    }
+    if (rec.stopped && !rec.released) rec.heldAcceleratorRelease = false
+  }
+
+  const barList = controls.map(c => bars[c.id])
+  const failedRelease = barList.some(b => b.stopped && !b.heldAcceleratorRelease) || Boolean(holding)
   return {
     direction, path, length, samples, t, s,
     completed: s >= length - 0.3,
     stops, releases, failedRelease,
+    bars: barList,
+    frameCount, maxFrameDelta: round(maxFrameDelta, 3),
     minCartClearance: minCart === Infinity ? null : round(minCart),
     throttleHeld: data.throttle === 1
   }
+}
+
+function distToActive(active, s) {
+  return active ? Math.abs(active.s - s) : Infinity
 }
 
 export function diagnose(data, { mode = 'day', direction = 'forward' } = {}) {
@@ -319,15 +463,35 @@ export function diagnose(data, { mode = 'day', direction = 'forward' } = {}) {
   if (!trip.throttleHeld) {
     findings.push(finding('throttle', 0, 0, 0, { throttle: 1 }, { throttle: data.throttle }, 'accelerator must remain held'))
   }
-  if (trip.stops.length < 1) {
+  if (!trip.bars.length) {
     findings.push(finding('missing_stop', 36, 0, 0,
-      { stops: 1 }, { stops: 0 }, direction + ' traversal never stopped for signal or crosswalk'))
+      { bars: 1 }, { bars: 0 }, direction + ' route has no stop bars or crosswalks'))
   }
-  if (trip.failedRelease || trip.releases.length < trip.stops.length) {
+  for (const bar of trip.bars) {
+    if (!bar.encountered || bar.missed) {
+      findings.push(finding('missed_stop_bar', bar.at.x, bar.at.y, bar.at.z,
+        { encountered: true, direction },
+        { encountered: bar.encountered, missed: Boolean(bar.missed), id: bar.id, direction },
+        direction + ' missed ' + bar.kind + ' ' + bar.id))
+    }
+    if (bar.requiredStop && (!bar.stopped || bar.skipped)) {
+      findings.push(finding('skipped_stop_bar', bar.at.x, bar.at.y, bar.at.z,
+        { stopped: true, direction },
+        { stopped: bar.stopped, skipped: Boolean(bar.skipped), id: bar.id, lightOnEntry: bar.lightOnEntry },
+        direction + ' skipped ' + bar.kind + ' ' + bar.id))
+    }
+    if (bar.stopped && !bar.heldAcceleratorRelease) {
+      findings.push(finding('failed_release', bar.at.x, bar.at.y, bar.at.z,
+        { releaseWhileThrottleHeld: true, id: bar.id },
+        { released: bar.released, heldAcceleratorRelease: bar.heldAcceleratorRelease, holdDuration: bar.holdDuration, throttle: data.throttle },
+        direction + ' ' + bar.id + ' did not release while accelerator remained held'))
+    }
+  }
+  if (trip.failedRelease && !findings.some(f => f.code === 'failed_release')) {
     const last = trip.stops.at(-1) ?? { x: 36, y: 0, z: 0 }
     findings.push(finding('failed_release', last.x, last.y, last.z,
-      { releaseWhileThrottleHeld: true, releases: trip.stops.length },
-      { releases: trip.releases.length, failedRelease: trip.failedRelease, throttle: data.throttle },
+      { releaseWhileThrottleHeld: true },
+      { failedRelease: true, throttle: data.throttle },
       'stop did not release while accelerator remained held'))
   }
   if (trip.minCartClearance !== null && trip.minCartClearance < limits.minCartClearance) {
@@ -358,9 +522,13 @@ export function diagnose(data, { mode = 'day', direction = 'forward' } = {}) {
       stops: trip.stops.length,
       releases: trip.releases.length,
       failedRelease: trip.failedRelease,
+      stopBars: trip.bars.length,
+      barsReleased: trip.bars.filter(b => b.heldAcceleratorRelease).length,
       minCartClearance: trip.minCartClearance,
       path_m: round(trip.length),
       simTime_s: round(trip.t),
+      frameCount: trip.frameCount,
+      maxFrameDelta: trip.maxFrameDelta,
       throttle: data.throttle
     }
   })

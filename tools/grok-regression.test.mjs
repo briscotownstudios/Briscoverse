@@ -9,6 +9,7 @@ import { diagnose as diagnoseDrive } from './grok-vehicle-driving.mjs'
 import { diagnose as diagnoseInfra } from './grok-infrastructure-spec.mjs'
 import { diagnose as diagnoseNetwork } from './grok-road-network.mjs'
 import { diagnose as diagnoseCity } from './grok-city-network.mjs'
+import { diagnose as diagnoseMixed } from './grok-mixed-frame-timing.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const load = name => JSON.parse(readFileSync(new URL('../fixtures/' + name, import.meta.url), 'utf8'))
@@ -26,6 +27,7 @@ test('day and night driving and walking regression passes', () => {
   assert.equal(result.measurements.city_day_reverse, true)
   assert.equal(result.measurements.city_night_forward, true)
   assert.equal(result.measurements.city_night_reverse, true)
+  assert.equal(result.measurements.mixed_frame, true)
   assert.equal(result.measurements.passed, result.measurements.checks)
   assert.ok(result.samples > 0)
   assert.match(result.scope, /not real playable game verification/)
@@ -79,10 +81,17 @@ for (const [file, code] of [
   ['grok-city-scale.json', 'interface_scale'],
   ['grok-city-release.json', 'failed_release'],
   ['grok-city-cart.json', 'cart_clearance'],
-  ['grok-city-water.json', 'road_water']
+  ['grok-city-water.json', 'road_water'],
+  ['grok-city-reverse-red.json', 'skipped_stop_bar']
 ]) test('city detector catches ' + code, () => {
-  const result = diagnoseCity(load(file), { mode: 'night', direction: 'reverse' })
+  const result = diagnoseCity(load(file), { mode: 'night', direction: file.includes('reverse-red') ? 'reverse' : 'reverse' })
   assert.ok(result.findings.some(f => f.code === code), JSON.stringify(result.findings))
+})
+
+test('mixed-frame stall is detected', () => {
+  const result = diagnoseMixed(load('grok-mixed-frame-stall.json'))
+  assert.equal(result.ok, false)
+  assert.ok(result.findings.some(f => f.code === 'mixed_frame_release' || f.code === 'mixed_frame_skip'))
 })
 
 test('CLI regression exits 0', () => {
@@ -95,4 +104,5 @@ test('CLI regression exits 0', () => {
   assert.match(pass.stdout, /network_night: true/)
   assert.match(pass.stdout, /city_day_forward: true/)
   assert.match(pass.stdout, /city_night_reverse: true/)
+  assert.match(pass.stdout, /mixed_frame: true/)
 })
