@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Invented mixed-frame timing case. Offline synthetic math only.",
+  "city": "grok-city.json",
+  "direction": "forward",
+  "framePlan": [
+    { "dtMs": 1800, "count": 1 },
+    { "dtMs": 50, "count": 280 },
+    { "dtMs": 16, "count": 80 },
+    { "dtMs": 33, "count": 160 }
+  ]
+}

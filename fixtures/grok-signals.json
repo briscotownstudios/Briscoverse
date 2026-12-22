@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Invented intersection controller. Not a live game map.",
+  "intersection": { "id": "gate", "x": 60, "y": 0, "z": 0 },
+  "timings": { "green": 8, "yellow": 3, "allRed": 1.5, "pedWalk": 6, "pedClear": 3 },
+  "stopLineOffset": 4,
+  "yellowCommitDistance": 8,
+  "safeStopDecel": 6,
+  "approaches": [
+    { "id": "west", "axis": "ew", "stop": [56, 0, 0], "heading": [1, 0] },
+    { "id": "east", "axis": "ew", "stop": [64, 0, 0], "heading": [-1, 0] },
+    { "id": "south", "axis": "ns", "stop": [60, 0, -4], "heading": [0, 1] },
+    { "id": "north", "axis": "ns", "stop": [60, 0, 4], "heading": [0, -1] }
+  ],
+  "crosswalks": [
+    { "id": "ew-north", "axis": "ns", "z": 5, "x0": 56, "x1": 64 },
+    { "id": "ns-west", "axis": "ew", "x": 55, "z0": -4, "z1": 4 }
+  ],
+  "probe": {
+    "approach": "west",
+    "arriveAt": 1.0,
+    "speed": 10,
+    "distanceToStop": 18
+  }
+}

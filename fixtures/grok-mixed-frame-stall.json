@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: mixed frames include a 1,800 ms spike and a latched stop that never releases.",
+  "city": "grok-city.json",
+  "direction": "forward",
+  "defects": { "latchAfterStop": true },
+  "framePlan": [
+    { "dtMs": 50, "count": 40 },
+    { "dtMs": 1800, "count": 1 },
+    { "dtMs": 50, "count": 200 }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: follower never releases after the lead vehicle moves.",
+  "dt": 0.05,
+  "timeout": 40,
+  "throttle": 1,
+  "laneHalfWidth": 1.8,
+  "vehicle": { "length": 5, "width": 1.8, "cruise": 11, "accel": 2.5, "brake": 6.0, "latAccel": 3.0 },
+  "waypoints": [
+    { "id": "city", "x": 0, "y": 0, "z": 0 },
+    { "id": "gate", "x": 60, "y": 0, "z": 0 },
+    { "id": "bend-in", "x": 90, "y": 0, "z": 0 },
+    { "id": "bend-out", "x": 110, "y": 0, "z": 20 },
+    { "id": "return-east", "x": 110, "y": 0, "z": 50 },
+    { "id": "return-west", "x": 0, "y": 0, "z": 50 },
+    { "id": "city-return", "x": 0, "y": 0, "z": 0 }
+  ],
+  "bend": { "cx": 90, "cz": 20, "radius": 20 },
+  "signal": {
+    "intersection": { "id": "gate", "x": 60, "y": 0, "z": 0 },
+    "axis": "ew",
+    "stopX": 56,
+    "timings": { "green": 8, "yellow": 3, "allRed": 1.5, "pedWalk": 6, "pedClear": 3 },
+    "yellowCommitDistance": 8,
+    "safeStopDecel": 6
+  },
+  "barriers": [],
+  "mappedBarriers": [],
+  "cart": null,
+  "queue": { "leaderStart": 12, "gap": 8, "stall": true },
+  "laneIntrusion": null,
+  "defects": { "queueStall": true }
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "unit": "m",
+  "kind": "synthetic",
+  "note": "Deliberately broken: pier is missing a deck building, boats and the additional dock.",
+  "terrain": { "readOnly": true, "waterLevel": -0.5, "footprint": [-20, -20, 140, 90], "samples": [{ "x": 36, "z": 28, "y": 0.05 }] },
+  "sidewalks": [{ "id": "city-north", "box": [0, 4, 40, 6] }],
+  "crossings": [{ "id": "gate-crosswalk", "kind": "signalized", "box": [56, -4, 64, 6] }],
+  "curbs": [{ "id": "city-curb", "height": 0.15, "box": [0, 3.85, 40, 4.0] }],
+  "drainage": [{ "id": "city-gutter", "fall": 0.02, "box": [0, 3.6, 40, 3.85] }],
+  "ramps": [{ "id": "gate-ramp", "grade": 0.08, "width": 1.2, "at": [56, 0, 4] }],
+  "asphalt": { "textured": true, "box": [0, -4, 80, 4] },
+  "streetlights": [
+    { "id": "L4", "x": 60, "y": 6, "z": 6.5, "covers": ["gate"] },
+    { "id": "L5", "x": 20, "y": 6, "z": 64, "covers": ["stone-field"] }
+  ],
+  "lightLimits": { "maxSpacing": 24, "nightMin": 8, "dayMax": 1, "intersectionRadius": 16 },
+  "intersections": [{ "id": "gate", "x": 60, "z": 0 }],
+  "bridge": { "id": "main-bridge", "deck": [40, -6, 56, 6], "connects": ["city-road", "east-road"] },
+  "roads": [
+    { "id": "city-road", "box": [0, -4, 40, 4] },
+    { "id": "east-road", "box": [56, -4, 80, 4] }
+  ],
+  "church": { "id": "church", "x": 18, "y": 0, "z": 66 },
+  "eastCove": { "id": "east-cove", "direction": "+z" },
+  "stoneFieldCrossings": [
+    { "id": "stone-field-1", "x": 20, "y": 0.1, "z": 62, "toward": "east-cove", "near": "church" }
+  ],
+  "pier": {
+    "id": "long-pier",
+    "branchX": 36,
+    "mainBridgeX": 48,
+    "deck": [34, 8, 38, 42],
+    "buildings": [
+      { "id": "deck-a", "box": [34.2, 16, 36.0, 20], "clearance": 1.6 }
+    ],
+    "boats": [],
+    "additionalDock": null
+  },
+  "walk": [
+    { "id": "city", "x": 0, "y": 0, "z": 5 },
+    { "id": "bridge", "x": 48, "y": 0.84, "z": 5 },
+    { "id": "stone-field", "x": 20, "y": 0.1, "z": 62 },
+    { "id": "pier", "x": 36, "y": 0.05, "z": 28 }
+  ]
+}
